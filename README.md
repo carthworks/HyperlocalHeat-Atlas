@@ -4,6 +4,21 @@ Live 3D heat-risk map of all 52 districts of **Tamil Nadu (38)** and **Kerala (1
 
 Built with React, TypeScript, Vite, three.js and React Three Fiber. Weather from [Open-Meteo](https://open-meteo.com).
 
+## Screenshots
+
+*Screenshots use sample forecast data; the live app shows Open-Meteo's current forecast.* 
+
+| | |
+|---|---|
+| ![Overview: 3D heat map of Tamil Nadu and Kerala with the title card, hottest districts and timeline](docs/screenshots/overview.jpg) | ![Work heat layer showing WBGT across all districts](docs/screenshots/work-heat.jpg) |
+| **Overview.** Feels-like heat for all 52 districts, hottest list, state comparison and 48-hour timeline. | **Work heat (WBGT).** The measure employers plan outdoor work and rest by. |
+| ![Rain layer with the Chennai district panel open](docs/screenshots/rain-district-panel.jpg) | ![Kerala in focus with Tamil Nadu greyed out](docs/screenshots/kerala-focus.jpg) |
+| **Rain and district panel.** Rain falls only where it is forecast; the panel shows readings, WBGT in sun and shade, and 48-hour heat and rain. | **Focus a state.** Kerala on its own, with its hottest districts and alerts. |
+| ![Settings dialog](docs/screenshots/settings.jpg) | ![How to guide open on What's new](docs/screenshots/how-to.jpg) |
+| **Settings.** Start-up view, labels, animation, alerts threshold, refresh and export. | **How to guide.** What's new, map reading, layers, shortcuts, data notes and contact. |
+| ![Welcome popup](docs/screenshots/welcome.jpg) | ![Phone layout](docs/screenshots/mobile.jpg) |
+| **Welcome popup.** Closes by itself after a few seconds. | **On a phone.** Controls stack above the timeline. |
+
 ## What it does
 
 - **Map that reads at a glance.** Each hexagon belongs to a district; its height and colour show the chosen layer. Tamil Nadu sits on a sand base, Kerala on green, with a white wall on the state border and thin lines between districts.
@@ -55,6 +70,7 @@ Deploy `dist/` to any static host. On Vercel: framework *Vite*, build command `n
 
 ```
 index.html
+docs/screenshots/                 README screenshots (sample data)
 scripts/build_hexgrid.py          builds the hex grid + weather points from boundary GeoJSON
 src/
   App.tsx                         state, data loading, derived figures, shortcuts
