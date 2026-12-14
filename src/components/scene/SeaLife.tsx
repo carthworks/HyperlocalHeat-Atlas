@@ -393,7 +393,7 @@ export const SEA_LAYOUT = {
   ] as Array<[number, number]>,
   groundRadii: [1.2, 3.4],
   ferry: [
-    [33, -25],
+    [34, -23],
     [30, -4],
   ] as [[number, number], [number, number]],
   catKerala: [
@@ -405,7 +405,7 @@ export const SEA_LAYOUT = {
     [24, 30],
   ] as [[number, number], [number, number]],
   lighthouses: [
-    [31.2, -28.5],
+    [32.0, -27.8],
     [-2.5, 33],
   ] as Array<[number, number]>,
 };

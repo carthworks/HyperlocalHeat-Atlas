@@ -1,4 +1,7 @@
 import type { District, HexCell, StateName } from '../types/weather';
+import { DISTRICT_POINTS, HEX_CELL_DATA } from './hexgrid.generated';
+
+export { DISTRICT_POINTS };
 
 type RawDistrict = readonly [
   name: string,
@@ -109,66 +112,21 @@ export const DISTRICTS: readonly District[] = RAW_DISTRICTS.map(
 
 export const HEX_RADIUS = 0.62;
 
+/** Hexagons come from real district boundaries, precomputed by scripts/build_hexgrid.py. */
 function buildHexGrid(): {
   cells: HexCell[];
   districtCenterCells: Map<number, HexCell>;
   districtPeakUhi: number[];
 } {
-  const w = Math.sqrt(3) * HEX_RADIUS;
-  const vs = 1.5 * HEX_RADIUS;
-  const cells: HexCell[] = [];
-  const neighbors: ReadonlyArray<readonly [number, number]> = [
-    [w, 0],
-    [-w, 0],
-    [w / 2, vs],
-    [-w / 2, vs],
-    [w / 2, -vs],
-    [-w / 2, -vs],
-  ];
-
-  for (let row = 0, z = -36; z < 36; z += vs, row++) {
-    for (let x = -36 + (row % 2 ? w / 2 : 0); x < 36; x += w) {
-      const [lon, lat] = unproject(x, z);
-      if (!isInsideRegion(lon, lat)) continue;
-
-      let bestDistrict = 0;
-      let bestDistSq = 1e9;
-      for (const d of DISTRICTS) {
-        const distSq = (d.x - x) ** 2 + (d.z - z) ** 2;
-        if (distSq < bestDistSq) {
-          bestDistSq = distSq;
-          bestDistrict = d.index;
-        }
+  const cells: HexCell[] = HEX_CELL_DATA.map(([x, z, districtIndex, slot, coast], index) => {
+    let uhi = 0;
+    for (const d of DISTRICTS) {
+      if (d.urbanWeight >= 0.3) {
+        uhi += d.urbanWeight * Math.exp(-((d.x - x) ** 2 + (d.z - z) ** 2) / (2 * 1.5 ** 2));
       }
-
-      let uhi = 0;
-      for (const d of DISTRICTS) {
-        if (d.urbanWeight >= 0.3) {
-          uhi +=
-            d.urbanWeight *
-            Math.exp(-((d.x - x) ** 2 + (d.z - z) ** 2) / (2 * 1.5 ** 2));
-        }
-      }
-
-      const coast =
-        neighbors.some(([dx, dz]) => {
-          const [nLon, nLat] = unproject(x + dx, z + dz);
-          return !isInsideRegion(nLon, nLat);
-        }) &&
-        (lon > 79.5 ||
-          lat < 8.6 ||
-          (DISTRICTS[bestDistrict].state === 'Kerala' && lon < 76.5));
-
-      cells.push({
-        index: cells.length,
-        x,
-        z,
-        districtIndex: bestDistrict,
-        uhi: Math.min(uhi, 1.2),
-        coast,
-      });
     }
-  }
+    return { index, x, z, districtIndex, slot, uhi: Math.min(uhi, 1.2), coast: coast === 1 };
+  });
 
   const districtCenterCells = new Map<number, HexCell>();
   const districtPeakUhi = new Array<number>(DISTRICTS.length).fill(0);
@@ -252,6 +210,31 @@ function buildStateBorder(): StateBorderEdge[] {
 }
 
 export const STATE_BORDER_EDGES: readonly StateBorderEdge[] = buildStateBorder();
+
+/** Edges between hexagons of different districts in the same state (thin district lines). */
+function buildDistrictBorder(): StateBorderEdge[] {
+  const w = Math.sqrt(3) * HEX_RADIUS;
+  const vs = 1.5 * HEX_RADIUS;
+  const key = (x: number, z: number) => `${Math.round(x * 20)},${Math.round(z * 20)}`;
+  const byPos = new Map(HEX_CELLS.map((c) => [key(c.x, c.z), c] as const));
+  const dirs: ReadonlyArray<readonly [number, number]> = [
+    [w, 0],
+    [w / 2, vs],
+    [-w / 2, vs],
+  ];
+  const edges: StateBorderEdge[] = [];
+  for (const c of HEX_CELLS) {
+    for (const [dx, dz] of dirs) {
+      const n = byPos.get(key(c.x + dx, c.z + dz));
+      if (!n || n.districtIndex === c.districtIndex || stateOfCell(n) !== stateOfCell(c)) continue;
+      const len = Math.hypot(dx, dz);
+      edges.push({ x: c.x + dx / 2, z: c.z + dz / 2, angle: Math.atan2(-dx / len, -dz / len), a: c.index, b: n.index });
+    }
+  }
+  return edges;
+}
+
+export const DISTRICT_BORDER_EDGES: readonly StateBorderEdge[] = buildDistrictBorder();
 
 function buildStateCenters(): Record<StateName, { x: number; z: number }> {
   const acc: Record<StateName, { x: number; z: number; n: number }> = {

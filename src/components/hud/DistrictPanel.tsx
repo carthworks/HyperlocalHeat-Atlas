@@ -3,6 +3,8 @@ import { DISTRICT_PEAK_UHI, DISTRICTS } from '../../data/districts';
 import { BANDS, getBand } from '../../data/layers';
 import {
   formatHourLabel,
+  getDistrictPointRange,
+  getDistrictWbgt,
   getHourlyValue,
   getTimeAtHour,
 } from '../../services/weatherApi';
@@ -66,6 +68,8 @@ export function DistrictPanel({
   const rainNow = getHourlyValue(data, districtIndex, 'precipitation', startIndex, hour) || 0;
   const rainProb = getHourlyValue(data, districtIndex, 'precipitation_probability', startIndex, hour);
   const band = getBand(feelsLike);
+  const wbgt = getDistrictWbgt(data, districtIndex, startIndex, hour, wave);
+  const range = getDistrictPointRange(data, districtIndex, 'feels', startIndex, hour, wave);
 
   const peakUhi = DISTRICT_PEAK_UHI[districtIndex] ?? 0;
   const uhiText =
@@ -129,6 +133,12 @@ export function DistrictPanel({
         </span>
       </div>
 
+      {range && (
+        <p className="small" id="prange">
+          Across {range.n} forecast points in the district: feels like {Math.round(range.min)}–{Math.round(range.max)} °C
+        </p>
+      )}
+
       <div id="grid">
         <div>
           <span className="small">Air temp</span>
@@ -145,6 +155,14 @@ export function DistrictPanel({
         <div>
           <span className="small">Wind</span>
           <b>{Math.round(wind)} km/h</b>
+        </div>
+        <div>
+          <span className="small">Work heat in sun</span>
+          <b>{Math.round(wbgt.sun * 10) / 10} °C</b>
+        </div>
+        <div>
+          <span className="small">Work heat in shade</span>
+          <b>{Math.round(wbgt.shade * 10) / 10} °C</b>
         </div>
         <div>
           <span className="small">Rain this hour</span>

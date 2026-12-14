@@ -53,7 +53,7 @@ export function WelcomePopup({ durationMs = 9000, onClose, onHowTo, onNeverShow 
       onFocus={() => setPaused(true)}
       onBlur={() => setPaused(false)}
     >
-      <h2 id="welcome-title">Welcome to HyperlocalHeat 3D</h2>
+      <h2 id="welcome-title">Welcome to HyperlocalHeat Atlas</h2>
       <p>Live heat risk for all 52 districts of Tamil Nadu and Kerala, hour by hour for the next 48 hours.</p>
       <ul>
         <li>

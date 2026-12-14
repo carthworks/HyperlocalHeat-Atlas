@@ -548,7 +548,7 @@ export function App() {
       const url = URL.createObjectURL(new Blob([text], { type }));
       const a = document.createElement('a');
       a.href = url;
-      a.download = `hyperlocalheat-${focusState === 'all' ? 'tn-kl' : focusState.toLowerCase().replace(' ', '-')}-${when.replace(':', '')}.${format === 'csv' ? 'csv' : 'geojson'}`;
+      a.download = `hyperlocalheat-atlas-${focusState === 'all' ? 'tn-kl' : focusState.toLowerCase().replace(' ', '-')}-${when.replace(':', '')}.${format === 'csv' ? 'csv' : 'geojson'}`;
       document.body.append(a);
       a.click();
       a.remove();

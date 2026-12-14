@@ -4,6 +4,7 @@ import { Html } from '@react-three/drei';
 import type { ThreeEvent } from '@react-three/fiber';
 import {
   COASTAL_PALM_CELLS,
+  DISTRICT_BORDER_EDGES,
   DISTRICT_CENTER_CELLS,
   DISTRICTS,
   HEX_CELLS,
@@ -69,6 +70,7 @@ export function HexMap({
   const meshRef = useRef<THREE.InstancedMesh>(null);
   const plinthRef = useRef<THREE.InstancedMesh>(null);
   const borderRef = useRef<THREE.InstancedMesh>(null);
+  const districtLineRef = useRef<THREE.InstancedMesh>(null);
   const isDimmed = (cell: HexCell) => focusState !== 'all' && stateOfCell(cell) !== focusState;
   const pointerDownPos = useRef<[number, number] | null>(null);
   const lastHoverTime = useRef(0);
@@ -81,6 +83,11 @@ export function HexMap({
 
   const borderGeometry = useMemo(() => {
     const geom = new THREE.BoxGeometry(HEX_RADIUS * 1.04, 1, 0.16);
+    geom.translate(0, 0.5, 0);
+    return geom;
+  }, []);
+  const districtLineGeometry = useMemo(() => {
+    const geom = new THREE.BoxGeometry(HEX_RADIUS * 1.04, 1, 0.09);
     geom.translate(0, 0.5, 0);
     return geom;
   }, []);
@@ -121,12 +128,13 @@ export function HexMap({
     return () => {
       hexGeometry.dispose();
       borderGeometry.dispose();
+      districtLineGeometry.dispose();
       trunkMaterial.dispose();
       leafMaterial.dispose();
       trunkGeometry.dispose();
       leafGeometry.dispose();
     };
-  }, [hexGeometry, borderGeometry, trunkMaterial, leafMaterial, trunkGeometry, leafGeometry]);
+  }, [hexGeometry, borderGeometry, districtLineGeometry, trunkMaterial, leafMaterial, trunkGeometry, leafGeometry]);
 
   const cellHeights = useMemo(() => {
     const heights = new Float32Array(HEX_CELLS.length);
@@ -190,6 +198,19 @@ export function HexMap({
       });
       border.instanceMatrix.needsUpdate = true;
     }
+
+    // Thin dark district lines just above the taller neighbouring column
+    const lines = districtLineRef.current;
+    if (lines) {
+      const up = new THREE.Vector3(0, 1, 0);
+      DISTRICT_BORDER_EDGES.forEach((edge, i) => {
+        const top = PLINTH_HEIGHT + Math.max(cellHeights[edge.a], cellHeights[edge.b]) + 0.06;
+        quat.setFromAxisAngle(up, edge.angle);
+        matrix.compose(pos.set(edge.x, 0, edge.z), quat, scale.set(1, top, 1));
+        lines.setMatrixAt(i, matrix);
+      });
+      lines.instanceMatrix.needsUpdate = true;
+    }
   }, [cellHeights, data, startIndex, layer, hour, wave, focusState]);
 
   const handlePointerMove = (e: ThreeEvent<PointerEvent>) => {
@@ -247,6 +268,10 @@ export function HexMap({
 
       <instancedMesh ref={borderRef} args={[borderGeometry, undefined, STATE_BORDER_EDGES.length]}>
         <meshLambertMaterial color="#ffffff" emissive="#ffffff" emissiveIntensity={0.45} />
+      </instancedMesh>
+
+      <instancedMesh ref={districtLineRef} args={[districtLineGeometry, undefined, DISTRICT_BORDER_EDGES.length]}>
+        <meshBasicMaterial color="#1d2a33" transparent opacity={0.6} />
       </instancedMesh>
 
       <instancedMesh

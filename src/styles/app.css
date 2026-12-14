@@ -1027,3 +1027,7 @@ table.keys td {
   color: var(--mute);
   font-size: 13px;
 }
+
+#prange {
+  margin: 6px 0 0;
+}

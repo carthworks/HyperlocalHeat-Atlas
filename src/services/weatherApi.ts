@@ -1,5 +1,6 @@
-import { DISTRICTS } from '../data/districts';
-import { estimateWbgt, LAYERS, TEMP_ALERT_LEVELS, WBGT_PAUSE } from '../data/layers';
+import { DISTRICT_POINTS, DISTRICTS } from '../data/districts';
+import { LAYERS, TEMP_ALERT_LEVELS, WBGT_PAUSE } from '../data/layers';
+import { stullWetBulb, wbgtAt } from './wbgt';
 import type {
   DistrictWeatherResponse,
   HexCell,
@@ -18,24 +19,76 @@ const HOURLY_VARIABLES: readonly HourlyVariable[] = [
   'precipitation_probability',
   'wind_speed_10m',
   'is_day',
+  'wet_bulb_temperature_2m',
+  'shortwave_radiation',
+  'direct_radiation',
+  'direct_normal_irradiance',
 ];
 
-export async function fetchLiveWeather(): Promise<DistrictWeatherResponse[]> {
-  const latitudes = DISTRICTS.map((d) => d.lat).join(',');
-  const longitudes = DISTRICTS.map((d) => d.lon).join(',');
+const POINTS_PER_REQUEST = 50;
+
+/** Every district's sample points, flattened in district order. */
+const ALL_POINTS = DISTRICT_POINTS.flatMap((pts, d) => pts.map(([lon, lat], slot) => ({ d, slot, lon, lat })));
+
+async function fetchBatch(points: typeof ALL_POINTS): Promise<DistrictWeatherResponse[]> {
   const url =
-    `https://api.open-meteo.com/v1/forecast?latitude=${latitudes}&longitude=${longitudes}` +
+    `https://api.open-meteo.com/v1/forecast?latitude=${points.map((p) => p.lat).join(',')}` +
+    `&longitude=${points.map((p) => p.lon).join(',')}` +
     `&current=temperature_2m,apparent_temperature,relative_humidity_2m` +
     `&hourly=${HOURLY_VARIABLES.join(',')}&timezone=Asia%2FKolkata&forecast_days=3`;
-
   const response = await fetch(url);
-  if (!response.ok) {
-    throw new Error(`HTTP ${response.status}`);
-  }
+  if (!response.ok) throw new Error(`HTTP ${response.status}`);
   const json: unknown = await response.json();
-  return Array.isArray(json)
-    ? (json as DistrictWeatherResponse[])
-    : [json as DistrictWeatherResponse];
+  return Array.isArray(json) ? (json as DistrictWeatherResponse[]) : [json as DistrictWeatherResponse];
+}
+
+/** Average several point series hour by hour (is_day and time come from the first point). */
+function averageSeries(series: readonly HourlyData[]): HourlyData {
+  const first = series[0];
+  const out = { ...first } as HourlyData;
+  const keys = Object.keys(first) as Array<keyof HourlyData>;
+  for (const k of keys) {
+    if (k === 'time' || k === 'is_day') continue;
+    const arrays = series.map((s) => s[k] as number[] | undefined).filter((a): a is number[] => Array.isArray(a));
+    if (!arrays.length) continue;
+    (out[k] as number[]) = arrays[0].map((_, i) => {
+      let sum = 0;
+      let n = 0;
+      for (const a of arrays) {
+        const v = a[i];
+        if (v != null && !Number.isNaN(v)) {
+          sum += v;
+          n += 1;
+        }
+      }
+      return n ? sum / n : Number.NaN;
+    });
+  }
+  return out;
+}
+
+/**
+ * Fetch every district's 2–4 sample points from Open-Meteo (in parallel batches), then
+ * return one entry per district: the averaged series plus each point's own series.
+ */
+export async function fetchLiveWeather(): Promise<DistrictWeatherResponse[]> {
+  const batches: Array<typeof ALL_POINTS> = [];
+  for (let i = 0; i < ALL_POINTS.length; i += POINTS_PER_REQUEST) {
+    batches.push(ALL_POINTS.slice(i, i + POINTS_PER_REQUEST));
+  }
+  const results = (await Promise.all(batches.map(fetchBatch))).flat();
+  if (results.length !== ALL_POINTS.length) throw new Error('Incomplete response');
+
+  const byDistrict: HourlyData[][] = DISTRICTS.map(() => []);
+  const currentTime = results[0].current;
+  ALL_POINTS.forEach((p, i) => {
+    byDistrict[p.d][p.slot] = results[i].hourly;
+  });
+  return byDistrict.map((points) => ({
+    hourly: averageSeries(points),
+    points,
+    current: currentTime,
+  }));
 }
 
 export function generateSampleWeather(): DistrictWeatherResponse[] {
@@ -53,6 +106,10 @@ export function generateSampleWeather(): DistrictWeatherResponse[] {
       cloud_cover: [],
       precipitation: [],
       precipitation_probability: [],
+      wet_bulb_temperature_2m: [],
+      shortwave_radiation: [],
+      direct_radiation: [],
+      direct_normal_irradiance: [],
       wind_speed_10m: [],
       is_day: [],
     };
@@ -94,6 +151,12 @@ export function generateSampleWeather(): DistrictWeatherResponse[] {
       hourly.cloud_cover.push(40);
       hourly.precipitation.push(0);
       hourly.precipitation_probability?.push(0);
+      const elev = Math.max(0, Math.sin(((hr - 6) / 12) * Math.PI));
+      const sw = hr >= 6 && hr < 18 ? 850 * elev : 0;
+      hourly.wet_bulb_temperature_2m?.push(Number(stullWetBulb(temp, rh).toFixed(1)));
+      hourly.shortwave_radiation?.push(Math.round(sw));
+      hourly.direct_radiation?.push(Math.round(sw * 0.75));
+      hourly.direct_normal_irradiance?.push(elev > 0.05 ? Math.round((sw * 0.75) / elev) : 0);
       hourly.wind_speed_10m.push(9);
       hourly.is_day.push(hr >= 6 && hr < 18 ? 1 : 0);
     }
@@ -124,16 +187,52 @@ export function getDistrictLayerValue(
   hourOffset: number,
   wave: number,
 ): number {
+  return layerValueFrom(data[districtIndex].hourly, layer, startIndex, hourOffset, wave);
+}
+
+/** Value of a layer for one hour of any series (a district average or one sample point). */
+export function layerValueFrom(
+  src: HourlyData,
+  layer: LayerKey,
+  startIndex: number,
+  hourOffset: number,
+  wave: number,
+): number {
   const cfg = LAYERS[layer];
-  if (layer === 'wbgt') {
-    const t = getHourlyValue(data, districtIndex, 'temperature_2m', startIndex, hourOffset) + wave;
-    const rh = getHourlyValue(data, districtIndex, 'relative_humidity_2m', startIndex, hourOffset);
-    return estimateWbgt(t, rh);
-  }
-  return (
-    getHourlyValue(data, districtIndex, cfg.key, startIndex, hourOffset) +
-    (cfg.applyWave ? wave : 0)
-  );
+  const i = Math.min(src.time.length - 1, startIndex + hourOffset);
+  if (layer === 'wbgt') return wbgtAt(src, i, wave).sun;
+  const series = src[cfg.key];
+  const v = series?.[i];
+  if (v == null) return Number.NaN;
+  return v + (cfg.applyWave ? wave : 0);
+}
+
+/** Sun and shade WBGT for a district at an hour. */
+export function getDistrictWbgt(
+  data: readonly DistrictWeatherResponse[],
+  districtIndex: number,
+  startIndex: number,
+  hourOffset: number,
+  wave: number,
+) {
+  const src = data[districtIndex].hourly;
+  return wbgtAt(src, Math.min(src.time.length - 1, startIndex + hourOffset), wave);
+}
+
+/** Lowest and highest value of a layer across a district's sample points. */
+export function getDistrictPointRange(
+  data: readonly DistrictWeatherResponse[],
+  districtIndex: number,
+  layer: LayerKey,
+  startIndex: number,
+  hourOffset: number,
+  wave: number,
+): { min: number; max: number; n: number } | null {
+  const pts = data[districtIndex].points;
+  if (!pts || pts.length < 2) return null;
+  const vals = pts.map((p) => layerValueFrom(p, layer, startIndex, hourOffset, wave)).filter((v) => !Number.isNaN(v));
+  if (!vals.length) return null;
+  return { min: Math.min(...vals), max: Math.max(...vals), n: vals.length };
 }
 
 /** IMD 24-hour rainfall categories (mm). */
@@ -251,22 +350,11 @@ export function getCellLayerValue(
   hourOffset: number,
   wave: number,
 ): number {
-  const base = getDistrictLayerValue(
-    data,
-    cell.districtIndex,
-    layer,
-    startIndex,
-    hourOffset,
-    wave,
-  );
+  const entry = data[cell.districtIndex];
+  const src = entry.points?.[cell.slot] ?? entry.hourly;
+  const base = layerValueFrom(src, layer, startIndex, hourOffset, wave);
   if (layer === 'rh' || layer === 'uv' || layer === 'rain') return base;
-  const isDay = getHourlyValue(
-    data,
-    cell.districtIndex,
-    'is_day',
-    startIndex,
-    hourOffset,
-  );
+  const isDay = getHourlyValue(data, cell.districtIndex, 'is_day', startIndex, hourOffset);
   return base + cell.uhi * (isDay ? 1.2 : 2);
 }
 

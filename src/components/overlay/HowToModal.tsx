@@ -8,6 +8,7 @@ interface HowToModalProps {
 }
 
 const SECTIONS = [
+  ['new', "What's new"],
   ['read', 'Read the map'],
   ['move', 'Move around'],
   ['layers', 'Layers'],
@@ -22,7 +23,7 @@ const SECTIONS = [
 const LAYER_HELP: ReadonlyArray<[string, string]> = [
   ['Feels like', 'Apparent temperature: air temperature adjusted for humidity, wind and sun. The default, and what the heat bands use.'],
   ['Air temp', 'Plain air temperature 2 m above the ground. Used for the 40 / 42.5 / 45 °C alert scale.'],
-  ['Work heat', 'Estimated WBGT (wet-bulb globe temperature), the measure employers use to plan outdoor work and rest.'],
+  ['Work heat', 'WBGT (wet-bulb globe temperature) in the sun, the measure employers use to plan outdoor work and rest. It combines heat, humidity, sunshine and wind; the district panel also shows it in the shade.'],
   ['Rain', 'Forecast rain in mm per hour. Rain falls on the map only over districts where it is forecast, under grey clouds; the Rain outlook lists the wettest districts by IMD category.'],
   ['Humidity', 'Relative humidity. High humidity makes the same temperature much harder on the body.'],
   ['UV index', 'Strength of sunburn-causing UV. 8 and above needs shade and cover at midday.'],
@@ -30,7 +31,7 @@ const LAYER_HELP: ReadonlyArray<[string, string]> = [
 
 const KEYS: ReadonlyArray<[string, string]> = [
   ['?', 'Open this guide'],
-  ['1 – 6', 'Switch layer'],
+  ['1 – 6', 'Switch layer (Feels, Air, Work heat, Rain, Humidity, UV)'],
   ['Space', 'Play or pause the timeline'],
   ['← →', 'Step one hour back or forward'],
   ['/', 'Jump to the search box'],
@@ -42,7 +43,7 @@ export function HowToModal({ wbgtPause, onClose }: HowToModalProps) {
     document.getElementById(`howto-${id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 
   return (
-    <Modal id="howto" title="How to use HyperlocalHeat 3D" onClose={onClose}>
+    <Modal id="howto" title="How to use HyperlocalHeat Atlas" onClose={onClose}>
       <nav className="chips" aria-label="Guide sections">
         {SECTIONS.map(([id, label]) => (
           <button key={id} type="button" onClick={() => jump(id)}>
@@ -50,6 +51,21 @@ export function HowToModal({ wbgtPause, onClose }: HowToModalProps) {
           </button>
         ))}
       </nav>
+
+      <section id="howto-new">
+        <h3>What's new in HyperlocalHeat Atlas</h3>
+        <ul>
+          <li><b>Real district shapes.</b> All 52 districts follow published boundaries, with thin lines between them and the real coastline.</li>
+          <li><b>2 to 4 forecast points per district.</b> 138 points in all, so hills and plains inside one district can differ; the district panel shows the range.</li>
+          <li><b>Proper work heat (WBGT).</b> Now uses sunshine and wind as well as heat and humidity, in sun and in shade.</li>
+          <li><b>Live rain.</b> A Rain layer, rain falling only where it is forecast, a rain outlook by IMD category, and 48-hour rain bars per district.</li>
+          <li><b>Tamil Nadu and Kerala side by side.</b> Compare the two states or focus on one from the title card.</li>
+          <li><b>Find faster.</b> Search any district or city, jump to your location, and use the shortcuts below.</li>
+          <li><b>Alerts and export.</b> 40 / 42.5 / 45 °C alerts, a work-pause watch, and CSV or GeoJSON downloads in Settings.</li>
+          <li><b>Settings that stick.</b> Start-up view, labels, animation, refresh rate and the work-pause threshold are remembered.</li>
+          <li><b>A livelier sea.</b> Ships, fishing fleets, gulls and lighthouses, laid out so nothing ever collides.</li>
+        </ul>
+      </section>
 
       <section id="howto-read">
         <h3>Taller and redder means more heat stress</h3>
@@ -143,10 +159,17 @@ export function HowToModal({ wbgtPause, onClose }: HowToModalProps) {
       <section id="howto-data">
         <h3>Where the numbers come from</h3>
         <p>
-          Forecasts come live from Open-Meteo for one point near the centre of each district and refresh
-          every 15 minutes (change this in Settings). If the feed fails, the map shows the last live data
-          saved in your browser, then clearly marked sample data. District shapes are approximate, the city
-          heat-island shading is modelled, and WBGT is estimated from temperature and humidity.
+          Forecasts come live from Open-Meteo for 2 to 4 points spread across each district (138 in all);
+          each hexagon shows its nearest point, and district figures are the average. They refresh every
+          15 minutes (change this in Settings). If the feed fails, the map shows the last live data saved in
+          your browser, then clearly marked sample data.
+        </p>
+        <p>
+          District shapes follow published boundaries; Mayiladuthurai, formed in 2020, is approximated from
+          the Nagapattinam boundary, and Puducherry and Karaikal are shown as gaps because they are a separate
+          union territory. Work heat (WBGT) is modelled from forecast temperature, humidity, sunshine and
+          wind using the US National Weather Service method, not measured. The city heat-island shading is
+          modelled too.
         </p>
       </section>
 

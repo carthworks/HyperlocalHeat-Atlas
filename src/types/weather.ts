@@ -15,7 +15,11 @@ export type HourlyVariable =
   | 'precipitation'
   | 'precipitation_probability'
   | 'wind_speed_10m'
-  | 'is_day';
+  | 'is_day'
+  | 'wet_bulb_temperature_2m'
+  | 'shortwave_radiation'
+  | 'direct_radiation'
+  | 'direct_normal_irradiance';
 
 export interface District {
   index: number;
@@ -36,6 +40,8 @@ export interface HexCell {
   districtIndex: number;
   uhi: number;
   coast: boolean;
+  /** which of the district's weather points this hexagon takes its readings from */
+  slot: number;
 }
 
 export interface HeatBand {
@@ -66,10 +72,18 @@ export interface HourlyData {
   precipitation_probability?: number[];
   wind_speed_10m: number[];
   is_day: number[];
+  /* radiation and wet bulb for WBGT; missing in data saved by older versions */
+  wet_bulb_temperature_2m?: number[];
+  shortwave_radiation?: number[];
+  direct_radiation?: number[];
+  direct_normal_irradiance?: number[];
 }
 
 export interface DistrictWeatherResponse {
+  /** district average of its sample points */
   hourly: HourlyData;
+  /** each sample point's own series, indexed by HexCell.slot */
+  points?: HourlyData[];
   current?: {
     time?: string;
     temperature_2m?: number;
