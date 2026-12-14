@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { DISTRICTS } from '../../data/districts';
 import { LAYER_BUTTONS } from '../../data/layers';
 import type { LayerKey } from '../../types/weather';
@@ -59,6 +59,30 @@ function IconButton({
   );
 }
 
+/** The viewer's own current time, ticking each second (kept here so the rest of the app doesn't re-render). */
+function LiveClock() {
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const id = window.setInterval(() => setNow(new Date()), 1000);
+    return () => window.clearInterval(id);
+  }, []);
+  const time = now.toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', second: '2-digit', hour12: true });
+  const day = now.toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' });
+  const zone =
+    new Intl.DateTimeFormat('en-IN', { timeZoneName: 'short' }).formatToParts(now).find((p) => p.type === 'timeZoneName')?.value ?? '';
+  return (
+    <div className="tgroup clock" role="timer" aria-live="off" aria-label={`Your time: ${day}, ${time} ${zone}`} title="Your current local time">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+        <circle cx="12" cy="12" r="9" />
+        <path d="M12 7v5l3 2" />
+      </svg>
+      <span className="cday">{day}</span>
+      <time dateTime={now.toISOString()}>{time}</time>
+      <span className="czone">{zone}</span>
+    </div>
+  );
+}
+
 export function Toolbar({
   activeLayer,
   isTourActive,
@@ -76,6 +100,7 @@ export function Toolbar({
 }: ToolbarProps) {
   return (
     <nav id="tools" aria-label="Map controls">
+      <LiveClock />
       <div className="tgroup search">
         <form
           id="findForm"

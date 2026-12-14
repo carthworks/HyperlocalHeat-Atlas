@@ -1056,3 +1056,26 @@ table.keys td {
 .tlbl.hills {
   color: #3d5a32;
 }
+
+/* ---------- live clock ---------- */
+.tgroup.clock {
+  gap: 6px;
+  padding: 0 14px;
+  min-height: 44px;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+.tgroup.clock time {
+  font-weight: 600;
+  min-width: 8.2ch;
+}
+.tgroup.clock .cday,
+.tgroup.clock .czone {
+  color: var(--mute);
+  font-size: 14px;
+}
+@media (max-width: 900px) {
+  .tgroup.clock .cday {
+    display: none;
+  }
+}
