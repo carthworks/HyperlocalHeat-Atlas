@@ -1,0 +1,155 @@
+import type { ReactNode } from 'react';
+import { DISTRICTS } from '../../data/districts';
+import { LAYER_BUTTONS } from '../../data/layers';
+import type { LayerKey } from '../../types/weather';
+
+interface ToolbarProps {
+  activeLayer: LayerKey;
+  isTourActive: boolean;
+  isAudioEnabled: boolean;
+  onSelectLayer: (layer: LayerKey) => void;
+  onToggleTour: () => void;
+  onToggleAudio: () => void;
+  onRefresh: () => void;
+  onFind: (query: string) => boolean;
+  onLocate: () => void;
+  onHowTo: () => void;
+  onSettings: () => void;
+}
+
+/** Simple stroked 24×24 icons, drawn inline so nothing extra loads. */
+function Icon({ children }: { children: ReactNode }) {
+  return (
+    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      {children}
+    </svg>
+  );
+}
+
+function IconButton({
+  label,
+  onClick,
+  pressed,
+  id,
+  shortcut,
+  children,
+}: {
+  label: string;
+  onClick: () => void;
+  pressed?: boolean;
+  id?: string;
+  shortcut?: string;
+  children: ReactNode;
+}) {
+  return (
+    <button
+      id={id}
+      type="button"
+      className="icon"
+      aria-label={label}
+      title={shortcut ? `${label} (${shortcut})` : label}
+      aria-pressed={pressed}
+      aria-keyshortcuts={shortcut}
+      onClick={onClick}
+    >
+      <Icon>{children}</Icon>
+    </button>
+  );
+}
+
+export function Toolbar({
+  activeLayer,
+  isTourActive,
+  isAudioEnabled,
+  onSelectLayer,
+  onToggleTour,
+  onToggleAudio,
+  onRefresh,
+  onFind,
+  onLocate,
+  onHowTo,
+  onSettings,
+}: ToolbarProps) {
+  return (
+    <nav id="tools" aria-label="Map controls">
+      <div className="tgroup search">
+        <form
+          id="findForm"
+          role="search"
+          onSubmit={(e) => {
+            e.preventDefault();
+            const input = e.currentTarget.elements.namedItem('find') as HTMLInputElement;
+            if (onFind(input.value)) input.value = '';
+          }}
+        >
+          <Icon>
+            <circle cx="11" cy="11" r="7" />
+            <path d="M20 20l-4-4" />
+          </Icon>
+          <input
+            id="find"
+            name="find"
+            list="districtList"
+            placeholder="District or city"
+            aria-label="Find a district or city"
+            aria-keyshortcuts="/"
+            autoComplete="off"
+            onChange={(e) => {
+              const v = e.target.value;
+              if (DISTRICTS.some((d) => d.name === v) && onFind(v)) e.target.value = '';
+            }}
+          />
+          <datalist id="districtList">
+            {DISTRICTS.map((d) => (
+              <option key={d.index} value={d.name}>
+                {d.state}
+              </option>
+            ))}
+          </datalist>
+        </form>
+        <IconButton id="locBtn" label="Go to my location" onClick={onLocate}>
+          <circle cx="12" cy="12" r="7" />
+          <circle cx="12" cy="12" r="2.5" />
+          <path d="M12 2v3M12 19v3M2 12h3M19 12h3" />
+        </IconButton>
+      </div>
+
+      <div className="tgroup layers" role="group" aria-label="Map layer">
+        {LAYER_BUTTONS.map(({ key, label, short }, i) => (
+          <button
+            key={key}
+            type="button"
+            title={`${label} (${i + 1})`}
+            aria-pressed={activeLayer === key}
+            onClick={() => onSelectLayer(key)}
+          >
+            {short}
+          </button>
+        ))}
+      </div>
+
+      <div className="tgroup actions">
+        <IconButton id="tourBtn" label={isTourActive ? 'Stop hotspot tour' : 'Hotspot tour'} pressed={isTourActive} onClick={onToggleTour}>
+          {isTourActive ? <rect x="7" y="7" width="10" height="10" rx="1" /> : <path d="M8 5l11 7-11 7z" />}
+        </IconButton>
+        <IconButton id="audioBtn" label={isAudioEnabled ? 'Sound on' : 'Sound off'} pressed={isAudioEnabled} onClick={onToggleAudio}>
+          <path d="M4 9h4l5-4v14l-5-4H4z" />
+          {isAudioEnabled ? <path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12" /> : <path d="M17 9l5 6M22 9l-5 6" />}
+        </IconButton>
+        <IconButton id="refreshBtn" label="Refresh live data" onClick={onRefresh}>
+          <path d="M20 12a8 8 0 1 1-2.34-5.66" />
+          <path d="M20 4v5h-5" />
+        </IconButton>
+        <IconButton id="howtoBtn" label="How to use" shortcut="?" onClick={onHowTo}>
+          <circle cx="12" cy="12" r="9" />
+          <path d="M9.6 9.2a2.5 2.5 0 1 1 3.4 2.3c-.7.3-1 .9-1 1.6v.4" />
+          <path d="M12 17h.01" />
+        </IconButton>
+        <IconButton id="settingsBtn" label="Settings" onClick={onSettings}>
+          <circle cx="12" cy="12" r="3" />
+          <path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" />
+        </IconButton>
+      </div>
+    </nav>
+  );
+}
