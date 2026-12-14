@@ -1,5 +1,10 @@
 {
   "name": "hyperlocal-heat-3d",
+  "homepage": "https://carthworks.github.io/HyperlocalHeat-Atlas/",
+  "author": {
+    "name": "KarthikeyanT",
+    "email": "tkarthikeyan@gmail.com"
+  },
   "private": true,
   "version": "1.0.0",
   "type": "module",
