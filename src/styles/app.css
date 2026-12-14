@@ -1031,3 +1031,28 @@ table.keys td {
 #prange {
   margin: 6px 0 0;
 }
+
+/* ---------- landscape labels ---------- */
+.tlbl {
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.82);
+  color: #20402a;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.15);
+}
+.tlbl.peak::before {
+  content: '▲ ';
+  color: #5b4a3a;
+}
+.tlbl.river,
+.tlbl.lake {
+  font-style: italic;
+  color: #1f5f96;
+  background: rgba(235, 246, 252, 0.85);
+}
+.tlbl.hills {
+  color: #3d5a32;
+}

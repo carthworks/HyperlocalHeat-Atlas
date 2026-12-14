@@ -124,6 +124,25 @@ export function SettingsModal({ settings: s, update, reset, lastUpdated, onRefre
       </fieldset>
 
       <fieldset>
+        <legend>Landscape</legend>
+        <Switch checked={s.rivers} onChange={(v) => update('rivers', v)} hint="Kaveri, Vaigai, Periyar and other main rivers">
+          Show rivers on every view
+        </Switch>
+        <Switch checked={s.startLandscape} onChange={(v) => update('startLandscape', v)}>
+          Open in Landscape view
+        </Switch>
+        <Segmented
+          label="Landscape view colours"
+          value={s.landscapeColors}
+          options={[
+            ['heat', 'Selected layer'],
+            ['natural', 'Natural'],
+          ]}
+          onChange={(v) => update('landscapeColors', v)}
+        />
+      </fieldset>
+
+      <fieldset>
         <legend>Alerts</legend>
         <div className="field">
           <label className="flabel" htmlFor="wbgtPause">

@@ -15,6 +15,8 @@ interface ToolbarProps {
   onLocate: () => void;
   onHowTo: () => void;
   onSettings: () => void;
+  landscape: boolean;
+  onToggleLandscape: () => void;
 }
 
 /** Simple stroked 24×24 icons, drawn inline so nothing extra loads. */
@@ -69,6 +71,8 @@ export function Toolbar({
   onLocate,
   onHowTo,
   onSettings,
+  landscape,
+  onToggleLandscape,
 }: ToolbarProps) {
   return (
     <nav id="tools" aria-label="Map controls">
@@ -129,6 +133,10 @@ export function Toolbar({
       </div>
 
       <div className="tgroup actions">
+        <IconButton id="landBtn" label={landscape ? 'Landscape view on' : 'Landscape view'} shortcut="L" pressed={landscape} onClick={onToggleLandscape}>
+          <path d="M2 20l6.5-11 4 6.5L15.5 11 22 20z" />
+          <path d="M6.6 12.2l1.9 1.6 1.8-1.4" />
+        </IconButton>
         <IconButton id="tourBtn" label={isTourActive ? 'Stop hotspot tour' : 'Hotspot tour'} pressed={isTourActive} onClick={onToggleTour}>
           {isTourActive ? <rect x="7" y="7" width="10" height="10" rx="1" /> : <path d="M8 5l11 7-11 7z" />}
         </IconButton>

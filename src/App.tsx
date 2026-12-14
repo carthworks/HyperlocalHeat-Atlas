@@ -65,6 +65,7 @@ export function App() {
   const [showWelcome, setShowWelcome] = useState(settings.showWelcome);
   const [showHowTo, setShowHowTo] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
+  const [landscape, setLandscape] = useState(settings.startLandscape);
   const initialFlyDone = useRef(false);
 
   const [shadowsEnabled, setShadowsEnabled] = useState(() => window.innerWidth > 800);
@@ -589,6 +590,8 @@ export function App() {
         setHour((h) => Math.min(maxHour, h + 1));
       } else if (e.key === 'ArrowLeft') {
         setHour((h) => Math.max(0, h - 1));
+      } else if (e.key === 'l' || e.key === 'L') {
+        setLandscape((v) => !v);
       } else if (e.key === '/') {
         e.preventDefault();
         document.getElementById('find')?.focus();
@@ -620,6 +623,9 @@ export function App() {
         showSeaLife={settings.seaLife}
         showCityLabels={settings.cityLabels}
         showStateLabels={settings.stateLabels}
+        landscape={landscape}
+        landscapeColors={settings.landscapeColors}
+        showRivers={settings.rivers}
         flyRequest={flyRequest}
         onSelectDistrict={(idx) => selectDistrictWithChime(idx, false)}
         onHoverChange={setHoveredCell}
@@ -654,6 +660,11 @@ export function App() {
         onLocate={handleLocate}
         onHowTo={() => setShowHowTo(true)}
         onSettings={() => setShowSettings(true)}
+        landscape={landscape}
+        onToggleLandscape={() => {
+          heatAudio.playUiTick();
+          setLandscape((v) => !v);
+        }}
       />
 
       <HotspotList

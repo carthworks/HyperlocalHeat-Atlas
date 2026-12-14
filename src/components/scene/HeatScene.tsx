@@ -25,6 +25,9 @@ interface HeatSceneProps {
   showSeaLife: boolean;
   showCityLabels: boolean;
   showStateLabels: boolean;
+  landscape: boolean;
+  landscapeColors: 'heat' | 'natural';
+  showRivers: boolean;
   flyRequest: FlyRequest | null;
   onSelectDistrict: (districtIndex: number) => void;
   onHoverChange: (info: HoveredCellInfo | null) => void;
@@ -47,6 +50,9 @@ export function HeatScene({
   showSeaLife,
   showCityLabels,
   showStateLabels,
+  landscape,
+  landscapeColors,
+  showRivers,
   flyRequest,
   onSelectDistrict,
   onHoverChange,
@@ -75,6 +81,9 @@ export function HeatScene({
           focusState={focusState}
           showCityLabels={showCityLabels}
           showStateLabels={showStateLabels}
+          landscape={landscape}
+          landscapeColors={landscapeColors}
+          showRivers={showRivers}
           onSelectDistrict={onSelectDistrict}
           onHoverChange={onHoverChange}
         />

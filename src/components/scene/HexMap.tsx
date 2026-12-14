@@ -10,6 +10,7 @@ import {
   HEX_CELLS,
   HEX_RADIUS,
   PLINTH_HEIGHT,
+  project,
   STATE_BORDER_EDGES,
   STATE_CENTERS,
   STATE_COLORS,
@@ -17,6 +18,13 @@ import {
   stateOfCell,
 } from '../../data/districts';
 import { formatLayerValue, LAYERS, sampleColorRamp } from '../../data/layers';
+import {
+  CELL_TERRAIN,
+  LANDSCAPE_LABELS,
+  naturalColor,
+  reliefHeight,
+  RIVER_PATHS,
+} from '../../data/terrain';
 import {
   getCellHeight,
   getCellLayerValue,
@@ -47,11 +55,33 @@ interface HexMapProps {
   focusState: StateFocus;
   showCityLabels: boolean;
   showStateLabels: boolean;
+  landscape: boolean;
+  landscapeColors: 'heat' | 'natural';
+  showRivers: boolean;
   onSelectDistrict: (districtIndex: number) => void;
   onHoverChange: (info: HoveredCellInfo | null) => void;
 }
 
 const LABELED_DISTRICTS = DISTRICTS.filter((d) => Boolean(d.label));
+const FOREST_CELLS = CELL_TERRAIN.map((t, i) => (t.forest ? i : -1)).filter((i) => i >= 0);
+const RIVER_VERTS = RIVER_PATHS.reduce((n, r) => n + r.samples.length * 2, 0);
+const treeCrownGeometry = new THREE.ConeGeometry(0.2, 0.6, 6);
+const treeTrunkGeometry = new THREE.CylinderGeometry(0.035, 0.045, 0.36, 5);
+const riverGeometry = (() => {
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(RIVER_VERTS * 3), 3));
+  const idx: number[] = [];
+  let base = 0;
+  for (const r of RIVER_PATHS) {
+    for (let k = 0; k < r.samples.length - 1; k++) {
+      const a = base + k * 2;
+      idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
+    }
+    base += r.samples.length * 2;
+  }
+  g.setIndex(idx);
+  return g;
+})();
 const PALM_LEAF_ANGLES = [0, 1.26, 2.52, 3.78, 5.04];
 
 export function HexMap({
@@ -64,9 +94,15 @@ export function HexMap({
   focusState,
   showCityLabels,
   showStateLabels,
+  landscape,
+  landscapeColors,
+  showRivers,
   onSelectDistrict,
   onHoverChange,
 }: HexMapProps) {
+  const treeRef = useRef<THREE.InstancedMesh>(null);
+  const trunkRef = useRef<THREE.InstancedMesh>(null);
+  const riverRef = useRef<THREE.Mesh>(null);
   const meshRef = useRef<THREE.InstancedMesh>(null);
   const plinthRef = useRef<THREE.InstancedMesh>(null);
   const borderRef = useRef<THREE.InstancedMesh>(null);
@@ -143,6 +179,11 @@ export function HexMap({
       return heights;
     }
     for (let i = 0; i < HEX_CELLS.length; i++) {
+      if (landscape) {
+        // Landscape view: column height is the (stylised) relief, colour still shows the layer
+        heights[i] = reliefHeight(CELL_TERRAIN[i]);
+        continue;
+      }
       if (focusState !== 'all' && stateOfCell(HEX_CELLS[i]) !== focusState) {
         heights[i] = 0.12;
         continue;
@@ -151,7 +192,7 @@ export function HexMap({
       heights[i] = getCellHeight(val, layer);
     }
     return heights;
-  }, [data, startIndex, layer, hour, wave, focusState]);
+  }, [data, startIndex, layer, hour, wave, focusState, landscape]);
 
   useEffect(() => {
     const mesh = meshRef.current;
@@ -172,6 +213,8 @@ export function HexMap({
 
       if (isDimmed(cell)) {
         color.set('#cdd4d8');
+      } else if (landscape && (landscapeColors === 'natural' || CELL_TERRAIN[i].water)) {
+        color.set(naturalColor(CELL_TERRAIN[i], cell.coast, i));
       } else if (data) {
         const val = getCellLayerValue(data, cell, layer, startIndex, hour, wave);
         sampleColorRamp(stops, val, color);
@@ -211,7 +254,47 @@ export function HexMap({
       });
       lines.instanceMatrix.needsUpdate = true;
     }
-  }, [cellHeights, data, startIndex, layer, hour, wave, focusState]);
+
+    // Forest on the hill slopes (Landscape view)
+    const trees = treeRef.current;
+    const trunks = trunkRef.current;
+    if (trees && trunks) {
+      FOREST_CELLS.forEach((ci, k) => {
+        const c = HEX_CELLS[ci];
+        const s = 0.75 + ((ci * 37) % 10) / 25;
+        const top = PLINTH_HEIGHT + cellHeights[ci];
+        matrix.compose(pos.set(c.x + (((ci * 13) % 7) - 3) * 0.05, top + 0.18 * s, c.z), quat.identity(), scale.set(s, s, s));
+        trunks.setMatrixAt(k, matrix);
+        matrix.compose(pos.set(c.x + (((ci * 13) % 7) - 3) * 0.05, top + 0.55 * s, c.z), quat.identity(), scale.set(s, s, s));
+        trees.setMatrixAt(k, matrix);
+      });
+      trees.instanceMatrix.needsUpdate = true;
+      trunks.instanceMatrix.needsUpdate = true;
+    }
+
+    // Rivers draped over the hexagon tops
+    const river = riverRef.current;
+    if (river) {
+      const attr = river.geometry.getAttribute('position') as THREE.BufferAttribute;
+      const arr = attr.array as Float32Array;
+      let v = 0;
+      for (const path of RIVER_PATHS) {
+        const sm = path.samples;
+        for (let k = 0; k < sm.length; k++) {
+          const a = sm[Math.max(0, k - 1)];
+          const b = sm[Math.min(sm.length - 1, k + 1)];
+          const len = Math.hypot(b.x - a.x, b.z - a.z) || 1;
+          const nx = (-(b.z - a.z) / len) * (path.width / 2);
+          const nz = ((b.x - a.x) / len) * (path.width / 2);
+          const y = PLINTH_HEIGHT + cellHeights[sm[k].cell] + 0.05;
+          arr.set([sm[k].x + nx, y, sm[k].z + nz, sm[k].x - nx, y, sm[k].z - nz], v * 3);
+          v += 2;
+        }
+      }
+      attr.needsUpdate = true;
+      river.geometry.computeBoundingSphere();
+    }
+  }, [cellHeights, data, startIndex, layer, hour, wave, focusState, landscape, landscapeColors]);
 
   const handlePointerMove = (e: ThreeEvent<PointerEvent>) => {
     e.stopPropagation();
@@ -287,6 +370,39 @@ export function HexMap({
         <meshLambertMaterial color="#ffffff" />
       </instancedMesh>
 
+      {/* Forest (Landscape view) */}
+      <instancedMesh ref={trunkRef} args={[treeTrunkGeometry, undefined, FOREST_CELLS.length]} visible={landscape}>
+        <meshLambertMaterial color="#7a5a3a" />
+      </instancedMesh>
+      <instancedMesh ref={treeRef} args={[treeCrownGeometry, undefined, FOREST_CELLS.length]} visible={landscape} castShadow={shadowsEnabled}>
+        <meshLambertMaterial color="#2f6b33" flatShading />
+      </instancedMesh>
+
+      {/* Rivers */}
+      <mesh ref={riverRef} geometry={riverGeometry} visible={landscape || showRivers}>
+        <meshBasicMaterial color="#2f86c9" side={THREE.DoubleSide} polygonOffset polygonOffsetFactor={-2} />
+      </mesh>
+
+      {/* Peaks, hills, rivers and lakes named in the Landscape view */}
+      {landscape &&
+        LANDSCAPE_LABELS.map((l) => {
+          const [x, z] = project(l.lon, l.lat);
+          let near = 0;
+          let nd = Infinity;
+          HEX_CELLS.forEach((c, i) => {
+            const d = (c.x - x) ** 2 + (c.z - z) ** 2;
+            if (d < nd) {
+              nd = d;
+              near = i;
+            }
+          });
+          return (
+            <Html key={l.text} position={[x, PLINTH_HEIGHT + cellHeights[near] + (l.kind === 'peak' ? 0.9 : 0.5), z]} center zIndexRange={[2, 0]} style={{ pointerEvents: 'none' }}>
+              <div className={`tlbl ${l.kind}`}>{l.text}</div>
+            </Html>
+          );
+        })}
+
       {/* Coastal palm trees */}
       {COASTAL_PALM_CELLS.map((cell) => (
         <group
@@ -345,7 +461,7 @@ export function HexMap({
 
       {/* Floating state names */}
       {STATE_NAMES.map((state) => {
-        if (!showStateLabels || (focusState !== 'all' && focusState !== state)) return null;
+        if (landscape || !showStateLabels || (focusState !== 'all' && focusState !== state)) return null;
         const c = STATE_CENTERS[state];
         return (
           <Html

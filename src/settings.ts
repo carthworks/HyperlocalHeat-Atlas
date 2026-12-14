@@ -12,6 +12,9 @@ export interface Settings {
   cityLabels: boolean;
   stateLabels: boolean;
   wbgtPause: number;
+  startLandscape: boolean;
+  landscapeColors: 'heat' | 'natural';
+  rivers: boolean;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -25,6 +28,9 @@ export const DEFAULT_SETTINGS: Settings = {
   cityLabels: true,
   stateLabels: true,
   wbgtPause: 31,
+  startLandscape: false,
+  landscapeColors: 'heat',
+  rivers: true,
 };
 
 const KEY = 'hyperlocalheat3d:settings';
@@ -39,6 +45,7 @@ export function loadSettings(): Settings {
     if (!['feels', 'temp', 'wbgt', 'rain', 'rh', 'uv'].includes(merged.defaultLayer)) merged.defaultLayer = 'feels';
     if (!['all', 'Tamil Nadu', 'Kerala'].includes(merged.defaultFocus)) merged.defaultFocus = 'all';
     if (![0, 15, 30, 60].includes(merged.refreshMinutes)) merged.refreshMinutes = 15;
+    if (!['heat', 'natural'].includes(merged.landscapeColors)) merged.landscapeColors = 'heat';
     if (!(merged.wbgtPause >= 26 && merged.wbgtPause <= 35)) merged.wbgtPause = 31;
     return merged;
   } catch {

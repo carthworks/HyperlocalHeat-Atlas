@@ -16,6 +16,8 @@ Built with React, TypeScript, Vite, three.js and React Three Fiber. Weather from
 | **Rain and district panel.** Rain falls only where it is forecast; the panel shows readings, WBGT in sun and shade, and 48-hour heat and rain. | **Focus a state.** Kerala on its own, with its hottest districts and alerts. |
 | ![Settings dialog](docs/screenshots/settings.jpg) | ![How to guide open on What's new](docs/screenshots/how-to.jpg) |
 | **Settings.** Start-up view, labels, animation, alerts threshold, refresh and export. | **How to guide.** What's new, map reading, layers, shortcuts, data notes and contact. |
+| ![Landscape view in natural colours with mountains, forest, rivers and named peaks](docs/screenshots/landscape-natural.jpg) | ![Landscape view with feels-like heat colours draped over the relief](docs/screenshots/landscape-heat.jpg) |
+| **Landscape view, natural colours.** Western Ghats, Nilgiris, Anamalai and Palani hills, forest, rivers, lakes and named peaks. | **Landscape view, heat colours.** The selected layer draped over the hills and valleys. |
 | ![Welcome popup](docs/screenshots/welcome.jpg) | ![Phone layout](docs/screenshots/mobile.jpg) |
 | **Welcome popup.** Closes by itself after a few seconds. | **On a phone.** Controls stack above the timeline. |
 
@@ -26,6 +28,7 @@ Built with React, TypeScript, Vite, three.js and React Three Fiber. Weather from
 - **48-hour timeline.** Scrub or play through the forecast; sun, night, clouds and rain follow it. A heatwave what-if slider adds up to +6 °C.
 - **Hyperlocal detail.** 2–4 forecast points per district (138 in all); each hexagon shows its nearest point, plus a modelled urban heat-island boost around big cities.
 - **Alerts.** Districts reaching 40 / 42.5 / 45 °C air temperature; hours with WBGT at or above a work-pause threshold (31 °C by default, adjustable); rain outlook by IMD 24-hour category.
+- **Landscape view.** Raise the map into hills and mountains (Western Ghats with the Palghat Gap, Nilgiris, Anamalai, Palani and Eastern Ghats hills) with forest, lakes, named peaks and the main rivers; colour by the selected layer or natural colours. Rivers can also show on every view.
 - **Compare and find.** Both states side by side or one at a time, district/city search, "my location", hottest list, hotspot tour.
 - **District panel.** Readings, WBGT in sun and shade, range across the district's points, 48-hour feels-like line and rain bars, advice for the heat band.
 - **Export.** CSV and GeoJSON of the shown hour (Settings → Data).
@@ -50,6 +53,7 @@ Deploy `dist/` to any static host. On Vercel: framework *Vite*, build command `n
 |---|---|
 | `?` | How to guide |
 | `1`–`6` | Layer: Feels, Air, Work heat, Rain, Humidity, UV |
+| `L` | Landscape view on / off |
 | `Space` | Play / pause timeline |
 | `←` `→` | Hour back / forward |
 | `/` | Search |
@@ -64,6 +68,7 @@ Deploy `dist/` to any static host. On Vercel: framework *Vite*, build command `n
 | Work heat (WBGT) | Outdoor WBGT = 0.7·wet-bulb + 0.2·globe + 0.1·air (shade: 0.7·wet-bulb + 0.3·globe). Globe temperature from the closed-form method of Dimiceli & Piltz (US National Weather Service, Tulsa) using shortwave, direct and direct-normal radiation and wind. Wet bulb from Open-Meteo, or Stull (2011) when the what-if offset changes air temperature. A modelled estimate, not a measurement. See `src/services/wbgt.ts`. |
 | Rain | Open-Meteo `precipitation` and `precipitation_probability`; 24-hour categories follow IMD (heavy ≥ 64.5 mm). |
 | Urban heat island | Modelled: up to about +2.4 °C near large cities, stronger at night. Not measured. |
+| Landscape | Stylised relief built from the known hill ranges and peak heights (Anamudi 2,695 m, Doddabetta 2,637 m, Agasthyamala 1,868 m) over a coastal plain that rises inland; not survey elevation data. Rivers and lakes follow their main courses approximately. See `src/data/terrain.ts`. |
 | District shapes | Precomputed hex grid from published district boundaries (see below). Mayiladuthurai (formed 2020) is split from the Nagapattinam boundary by nearest centre. Puducherry and Karaikal are left as gaps (separate union territory). |
 
 ## Project layout
@@ -77,6 +82,7 @@ src/
   settings.ts                     saved settings (localStorage)
   data/districts.ts               districts, projection, state colours, borders, search
   data/hexgrid.generated.ts       generated: hexagons and weather points (do not edit)
+  data/terrain.ts                 stylised relief, rivers, lakes, forest, peak names
   data/layers.ts                  layers, colour ramps, heat bands, alert levels
   services/weatherApi.ts          Open-Meteo fetch, averaging, cache, alerts, rain outlook
   services/wbgt.ts                WBGT, globe temperature, Stull wet bulb

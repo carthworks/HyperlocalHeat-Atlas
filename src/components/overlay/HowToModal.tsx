@@ -10,6 +10,7 @@ interface HowToModalProps {
 const SECTIONS = [
   ['new', "What's new"],
   ['read', 'Read the map'],
+  ['landscape', 'Landscape'],
   ['move', 'Move around'],
   ['layers', 'Layers'],
   ['time', 'Look ahead'],
@@ -34,6 +35,7 @@ const KEYS: ReadonlyArray<[string, string]> = [
   ['1 – 6', 'Switch layer (Feels, Air, Work heat, Rain, Humidity, UV)'],
   ['Space', 'Play or pause the timeline'],
   ['← →', 'Step one hour back or forward'],
+  ['L', 'Landscape view on or off'],
   ['/', 'Jump to the search box'],
   ['Esc', 'Close a panel or dialog'],
 ];
@@ -55,6 +57,7 @@ export function HowToModal({ wbgtPause, onClose }: HowToModalProps) {
       <section id="howto-new">
         <h3>What's new in HyperlocalHeat Atlas</h3>
         <ul>
+          <li><b>Landscape view.</b> Press the mountain button (or <kbd>L</kbd>) to raise the map into hills and mountains, with rivers, lakes, forest and named peaks.</li>
           <li><b>Real district shapes.</b> All 52 districts follow published boundaries, with thin lines between them and the real coastline.</li>
           <li><b>2 to 4 forecast points per district.</b> 138 points in all, so hills and plains inside one district can differ; the district panel shows the range.</li>
           <li><b>Proper work heat (WBGT).</b> Now uses sunshine and wind as well as heat and humidity, in sun and in shade.</li>
@@ -86,6 +89,18 @@ export function HowToModal({ wbgtPause, onClose }: HowToModalProps) {
           The base shows the state: <b style={{ color: STATE_COLORS['Tamil Nadu'].chip }}>sand for Tamil Nadu</b>,{' '}
           <b style={{ color: STATE_COLORS.Kerala.chip }}>green for Kerala</b>, with a white wall along the border.
           Grey hexagons belong to the state you have hidden.
+        </p>
+      </section>
+
+      <section id="howto-landscape">
+        <h3>Landscape view shows the lie of the land</h3>
+        <p>
+          The mountain button in the top bar switches column height from the selected layer to the land
+          itself: the Western Ghats with the Palghat Gap, the Nilgiris, Anamalai and Palani hills, and the
+          Eastern Ghats hills, with forest on the slopes, lakes such as Vembanad, and the main rivers. Colours
+          still show the selected layer, or natural colours if you choose that in Settings. The relief is
+          stylised from the known hill ranges and peak heights, not survey elevation data; rivers and lakes
+          follow their main courses approximately.
         </p>
       </section>
 
