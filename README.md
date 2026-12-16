@@ -54,6 +54,8 @@ Deploy `dist/` to any static host. On Vercel: framework *Vite*, build command `n
 | `?` | How to guide |
 | `1`–`6` | Layer: Feels, Air, Work heat, Rain, Humidity, UV |
 | `L` | Landscape view on / off |
+| `H` | Hide / show all panels and labels (clean view) |
+| `F` | Browser full screen on / off |
 | `Space` | Play / pause timeline |
 | `←` `→` | Hour back / forward |
 | `/` | Search |

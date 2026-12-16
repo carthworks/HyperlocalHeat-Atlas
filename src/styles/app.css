@@ -1079,3 +1079,35 @@ table.keys td {
     display: none;
   }
 }
+
+/* ---------- clean view (H) ---------- */
+#title, #tools, #hot, #panel, #time, #credit, .lbl, .slbl, .tlbl {
+  transition: opacity 0.25s;
+}
+.clean #title, .clean #tools, .clean #hot, .clean #panel, .clean #time,
+.clean #credit, .clean #tip, .clean #notice, .clean .lbl, .clean .slbl, .clean .tlbl {
+  opacity: 0 !important;
+  visibility: hidden;
+  pointer-events: none;
+}
+#showui {
+  position: fixed;
+  left: 50%;
+  bottom: 18px;
+  transform: translateX(-50%);
+  z-index: 25;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: 999px;
+  font-weight: 600;
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+#showui.on,
+#showui:focus-visible,
+#showui:hover {
+  opacity: 1;
+}

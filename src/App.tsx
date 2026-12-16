@@ -66,6 +66,44 @@ export function App() {
   const [showHowTo, setShowHowTo] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
   const [landscape, setLandscape] = useState(settings.startLandscape);
+  const [cleanView, setCleanView] = useState(false);
+  const [pillVisible, setPillVisible] = useState(false);
+  const pillTimerRef = useRef<number | null>(null);
+
+  // Clean view: hide every panel and label so only the 3D map shows
+  useEffect(() => {
+    document.documentElement.classList.toggle('clean', cleanView);
+    if (!cleanView) return;
+    const wake = () => {
+      setPillVisible(true);
+      if (pillTimerRef.current !== null) window.clearTimeout(pillTimerRef.current);
+      pillTimerRef.current = window.setTimeout(() => setPillVisible(false), 2500);
+    };
+    wake();
+    window.addEventListener('pointermove', wake);
+    window.addEventListener('touchstart', wake);
+    return () => {
+      window.removeEventListener('pointermove', wake);
+      window.removeEventListener('touchstart', wake);
+      if (pillTimerRef.current !== null) window.clearTimeout(pillTimerRef.current);
+    };
+  }, [cleanView]);
+
+  const toggleFullscreen = useCallback(() => {
+    const doc = document as Document & { webkitFullscreenElement?: Element; webkitExitFullscreen?: () => void };
+    const el = document.documentElement as HTMLElement & { webkitRequestFullscreen?: () => void };
+    try {
+      if (document.fullscreenElement || doc.webkitFullscreenElement) {
+        void (document.exitFullscreen?.() ?? doc.webkitExitFullscreen?.());
+      } else if (el.requestFullscreen) {
+        void el.requestFullscreen().catch(() => undefined);
+      } else {
+        el.webkitRequestFullscreen?.();
+      }
+    } catch {
+      /* full screen not allowed here (e.g. inside a frame) */
+    }
+  }, []);
   const initialFlyDone = useRef(false);
 
   const [shadowsEnabled, setShadowsEnabled] = useState(() => window.innerWidth > 800);
@@ -573,6 +611,7 @@ export function App() {
       const typing = !!el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || el.isContentEditable);
       if (e.key === 'Escape') {
         if (showWelcome) setShowWelcome(false);
+        else if (cleanView) setCleanView(false);
         else setSelectedDistrict(null);
         return;
       }
@@ -590,6 +629,10 @@ export function App() {
         setHour((h) => Math.min(maxHour, h + 1));
       } else if (e.key === 'ArrowLeft') {
         setHour((h) => Math.max(0, h - 1));
+      } else if (e.key === 'h' || e.key === 'H') {
+        setCleanView((v) => !v);
+      } else if (e.key === 'f' || e.key === 'F') {
+        toggleFullscreen();
       } else if (e.key === 'l' || e.key === 'L') {
         setLandscape((v) => !v);
       } else if (e.key === '/') {
@@ -599,7 +642,7 @@ export function App() {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [anyModal, showWelcome, handleSelectLayer, maxHour]);
+  }, [anyModal, showWelcome, handleSelectLayer, maxHour, cleanView, toggleFullscreen]);
 
   const effectiveShadows = settings.shadows === 'auto' ? shadowsEnabled : settings.shadows === 'on';
   const effectiveReducedMotion = reducedMotion || settings.motion === 'reduced';
@@ -661,6 +704,8 @@ export function App() {
         onHowTo={() => setShowHowTo(true)}
         onSettings={() => setShowSettings(true)}
         landscape={landscape}
+        onHidePanels={() => setCleanView(true)}
+        onFullscreen={toggleFullscreen}
         onToggleLandscape={() => {
           heatAudio.playUiTick();
           setLandscape((v) => !v);
@@ -745,6 +790,19 @@ export function App() {
           onExport={handleExport}
           onClose={() => setShowSettings(false)}
         />
+      )}
+
+      {cleanView && (
+        <button
+          id="showui"
+          type="button"
+          className={`card${pillVisible ? ' on' : ''}`}
+          onClick={() => setCleanView(false)}
+          onFocus={() => setPillVisible(true)}
+          aria-keyshortcuts="H Escape"
+        >
+          Show controls <kbd>H</kbd>
+        </button>
       )}
 
       <p id="credit">

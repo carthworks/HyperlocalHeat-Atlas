@@ -17,6 +17,8 @@ interface ToolbarProps {
   onSettings: () => void;
   landscape: boolean;
   onToggleLandscape: () => void;
+  onHidePanels: () => void;
+  onFullscreen: () => void;
 }
 
 /** Simple stroked 24×24 icons, drawn inline so nothing extra loads. */
@@ -97,6 +99,8 @@ export function Toolbar({
   onSettings,
   landscape,
   onToggleLandscape,
+  onHidePanels,
+  onFullscreen,
 }: ToolbarProps) {
   return (
     <nav id="tools" aria-label="Map controls">
@@ -177,6 +181,14 @@ export function Toolbar({
           <circle cx="12" cy="12" r="9" />
           <path d="M9.6 9.2a2.5 2.5 0 1 1 3.4 2.3c-.7.3-1 .9-1 1.6v.4" />
           <path d="M12 17h.01" />
+        </IconButton>
+        <IconButton id="hideBtn" label="Hide panels for a clean view" shortcut="H" onClick={onHidePanels}>
+          <path d="M3 3l18 18" />
+          <path d="M10.6 5.1A9.6 9.6 0 0 1 12 5c5 0 9 4.5 10 7-.4 1-1.2 2.3-2.4 3.5M6.6 6.6C4.4 7.9 2.8 10 2 12c1 2.5 5 7 10 7 1.9 0 3.6-.6 5-1.5" />
+          <path d="M9.9 9.9a3 3 0 0 0 4.2 4.2" />
+        </IconButton>
+        <IconButton id="fsBtn" label="Full screen" shortcut="F" onClick={onFullscreen}>
+          <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />
         </IconButton>
         <IconButton id="settingsBtn" label="Settings" onClick={onSettings}>
           <circle cx="12" cy="12" r="3" />

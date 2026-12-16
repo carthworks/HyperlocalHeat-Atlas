@@ -36,6 +36,8 @@ const KEYS: ReadonlyArray<[string, string]> = [
   ['Space', 'Play or pause the timeline'],
   ['← →', 'Step one hour back or forward'],
   ['L', 'Landscape view on or off'],
+  ['H', 'Hide or show all panels and labels (clean view)'],
+  ['F', 'Browser full screen on or off'],
   ['/', 'Jump to the search box'],
   ['Esc', 'Close a panel or dialog'],
 ];
@@ -57,6 +59,7 @@ export function HowToModal({ wbgtPause, onClose }: HowToModalProps) {
       <section id="howto-new">
         <h3>What's new in HyperlocalHeat Atlas</h3>
         <ul>
+          <li><b>Clean view and full screen.</b> Press <kbd>H</kbd> (or the eye button) to hide every panel and label and see only the map; <kbd>H</kbd> or <kbd>Esc</kbd> brings them back. <kbd>F</kbd> fills the whole screen.</li>
           <li><b>Landscape view.</b> Press the mountain button (or <kbd>L</kbd>) to raise the map into hills and mountains, with rivers, lakes, forest and named peaks.</li>
           <li><b>Real district shapes.</b> All 52 districts follow published boundaries, with thin lines between them and the real coastline.</li>
           <li><b>2 to 4 forecast points per district.</b> 138 points in all, so hills and plains inside one district can differ; the district panel shows the range.</li>
