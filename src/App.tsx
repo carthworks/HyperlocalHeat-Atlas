@@ -8,6 +8,7 @@ import { Toolbar } from './components/hud/Toolbar';
 import type { FlyRequest } from './components/scene/CameraRig';
 import { HeatScene } from './components/scene/HeatScene';
 import { HowToModal } from './components/overlay/HowToModal';
+import { LoadingScreen } from './components/overlay/LoadingScreen';
 import { SettingsModal } from './components/overlay/SettingsModal';
 import { WelcomePopup } from './components/overlay/WelcomePopup';
 import { useSettings } from './settings';
@@ -922,7 +923,7 @@ export function App() {
         </div>
       )}
 
-      {!data && <div id="load">Fetching live weather…</div>}
+      <LoadingScreen ready={data !== null} statusText={statusText} />
 
       {showWelcome && (
         <WelcomePopup
