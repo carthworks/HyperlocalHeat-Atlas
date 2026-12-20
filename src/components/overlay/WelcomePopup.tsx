@@ -1,101 +1,77 @@
-import { useEffect, useRef, useState } from 'react';
-
 interface WelcomePopupProps {
-  durationMs?: number;
   onClose: () => void;
   onHowTo: () => void;
+  onLocate: () => void;
   onNeverShow: (never: boolean) => void;
 }
 
-/** Greeting that fades out by itself; hovering or focusing it pauses the countdown. */
-export function WelcomePopup({ durationMs = 9000, onClose, onHowTo, onNeverShow }: WelcomePopupProps) {
-  const [left, setLeft] = useState(durationMs);
-  const [leaving, setLeaving] = useState(false);
-  const [paused, setPaused] = useState(false);
-  const [never, setNever] = useState(false);
-  const closeRef = useRef(onClose);
-  closeRef.current = onClose;
-
-  const dismiss = () => {
-    if (leaving) return;
-    setLeaving(true);
-    window.setTimeout(() => closeRef.current(), 280);
+/** Non-blocking first-visit cue so the 3D diorama is immediately unobstructed. */
+export function WelcomePopup({
+  onClose,
+  onHowTo,
+  onLocate,
+  onNeverShow,
+}: WelcomePopupProps) {
+  const dismissForever = () => {
+    onNeverShow(true);
+    onClose();
   };
 
-  // Count down by the clock, not by timer ticks, which run late while the 3D scene is busy
-  const remainingRef = useRef(durationMs);
-  useEffect(() => {
-    if (paused || leaving) return;
-    const endAt = performance.now() + remainingRef.current;
-    const tick = () => {
-      remainingRef.current = Math.max(0, endAt - performance.now());
-      setLeft(remainingRef.current);
-    };
-    const id = window.setInterval(tick, 100);
-    return () => {
-      tick();
-      window.clearInterval(id);
-    };
-  }, [paused, leaving]);
-
-  useEffect(() => {
-    if (left === 0) dismiss();
-  }); // eslint-disable-line react-hooks/exhaustive-deps
-
   return (
-    <section
+    <aside
       id="welcome"
-      className={`card${leaving ? ' leaving' : ''}`}
-      role="dialog"
-      aria-labelledby="welcome-title"
-      onMouseEnter={() => setPaused(true)}
-      onMouseLeave={() => setPaused(false)}
-      onFocus={() => setPaused(true)}
-      onBlur={() => setPaused(false)}
+      className="card welcome-cue"
+      role="region"
+      aria-label="Quick start guide"
     >
-      <h2 id="welcome-title">Welcome to HyperlocalHeat Atlas</h2>
-      <p>Live heat risk for all 52 districts of Tamil Nadu and Kerala, hour by hour for the next 48 hours.</p>
-      <ul>
-        <li>
-          <b>Taller, redder columns</b> mean more heat stress.
-        </li>
-        <li>
-          <b>Click a district</b> for its 48-hour outlook and what to do.
-        </li>
-        <li>
-          <b>Drag</b> to turn the map, <b>scroll</b> to zoom, press <kbd>?</kbd> for help.
-        </li>
-      </ul>
-      <div className="row">
-        <label className="check">
-          <input
-            type="checkbox"
-            checked={never}
-            onChange={(e) => {
-              setNever(e.target.checked);
-              onNeverShow(e.target.checked);
-            }}
-          />
-          Don't show this again
-        </label>
-        <span className="grow" />
+      <div className="welcome-copy">
+        <strong>Explore 52 districts across Tamil Nadu &amp; Kerala</strong>
+        <span className="small">
+          Taller, redder columns mark higher heat stress · Click any hex for its 48-hour outlook · Press <kbd>?</kbd> for guide
+        </span>
+      </div>
+
+      <div className="welcome-actions">
+        <button
+          type="button"
+          className="primary"
+          onClick={() => {
+            onLocate();
+            dismissForever();
+          }}
+        >
+          Check my district
+        </button>
         <button
           type="button"
           onClick={() => {
             onHowTo();
-            dismiss();
+            dismissForever();
           }}
         >
-          How to use
+          Guide
         </button>
-        <button type="button" className="primary" onClick={dismiss}>
-          Start exploring
+        <button
+          type="button"
+          className="cue-close"
+          aria-label="Dismiss tip"
+          title="Dismiss"
+          onClick={dismissForever}
+        >
+          <svg
+            viewBox="0 0 24 24"
+            width="16"
+            height="16"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            aria-hidden="true"
+          >
+            <path d="M18 6L6 18M6 6l12 12" />
+          </svg>
         </button>
       </div>
-      <div className="timer" aria-hidden="true">
-        <i style={{ width: `${(left / durationMs) * 100}%` }} />
-      </div>
-      <p className="small hint">{paused ? 'Paused while you read' : `Closes in ${Math.ceil(left / 1000)} s`}</p>
-    </section>
+    </aside>
   );
 }

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { heatAudio } from './audio/heatAudio';
-import { DistrictPanel } from './components/hud/DistrictPanel';
-import { HotspotList, type RankedDistrict } from './components/hud/HotspotList';
+import { ExplorerDrawer, type ExplorerTab } from './components/hud/ExplorerDrawer';
+import type { RankedDistrict } from './components/hud/HotspotList';
 import { TimelineBar } from './components/hud/TimelineBar';
 import { TitleCard, type StateSummary } from './components/hud/TitleCard';
 import { Toolbar } from './components/hud/Toolbar';
@@ -42,24 +42,55 @@ import type {
   WeatherMode,
 } from './types/weather';
 
+const VALID_LAYERS: readonly LayerKey[] = ['feels', 'temp', 'wbgt', 'rain', 'rh', 'uv'];
+const VALID_STATES: readonly StateFocus[] = ['all', 'Tamil Nadu', 'Kerala'];
+
+function readInitialUrlState() {
+  const params = new URLSearchParams(window.location.search);
+  const rawLayer = params.get('layer') as LayerKey | null;
+  const rawState = params.get('state') as StateFocus | null;
+  const rawDistrict = params.get('district');
+  const rawHour = Number(params.get('hour'));
+  const rawWave = Number(params.get('wave'));
+
+  return {
+    layer: rawLayer && VALID_LAYERS.includes(rawLayer) ? rawLayer : null,
+    state: rawState && VALID_STATES.includes(rawState) ? rawState : null,
+    district: rawDistrict ? findDistrict(rawDistrict) : null,
+    hour: Number.isFinite(rawHour) && rawHour >= 0 && rawHour <= 47 ? Math.round(rawHour) : 0,
+    wave:
+      Number.isFinite(rawWave) && rawWave >= 0 && rawWave <= 6
+        ? Math.round(rawWave * 2) / 2
+        : 0,
+  };
+}
+
 export function App() {
   const { settings, update: updateSetting, reset: resetSettings } = useSettings();
+  const initialUrl = useMemo(() => readInitialUrlState(), []);
   const [data, setData] = useState<DistrictWeatherResponse[] | null>(null);
   const [startIndex, setStartIndex] = useState(0);
   const [mode, setMode] = useState<WeatherMode | null>(null);
   const [statusText, setStatusText] = useState('Connecting to Open-Meteo');
   const [fetchedAt, setFetchedAt] = useState<Date | null>(null);
-  const [layer, setLayer] = useState<LayerKey>(settings.defaultLayer);
-  const [hour, setHour] = useState(0);
-  const [wave, setWave] = useState(0);
-  const [selectedDistrict, setSelectedDistrict] = useState<number | null>(null);
+  const [layer, setLayer] = useState<LayerKey>(initialUrl.layer ?? settings.defaultLayer);
+  const [hour, setHour] = useState(initialUrl.hour);
+  const [wave, setWave] = useState(initialUrl.wave);
+  const [selectedDistrict, setSelectedDistrict] = useState<number | null>(initialUrl.district);
   const [isPlaying, setIsPlaying] = useState(false);
   const [isTourActive, setIsTourActive] = useState(false);
   const [isAudioEnabled, setIsAudioEnabled] = useState(false);
   const [hoveredCell, setHoveredCell] = useState<HoveredCellInfo | null>(null);
   const [flyRequest, setFlyRequest] = useState<FlyRequest | null>(null);
-  const [hotspotTop, setHotspotTop] = useState(230);
-  const [focusState, setFocusState] = useState<StateFocus>(settings.defaultFocus);
+  const [drawerOpen, setDrawerOpen] = useState(
+    () => initialUrl.district !== null || window.innerWidth > 900,
+  );
+  const [explorerTab, setExplorerTab] = useState<ExplorerTab>(
+    initialUrl.district !== null ? 'district' : 'hotspots',
+  );
+  const [focusState, setFocusState] = useState<StateFocus>(
+    initialUrl.state ?? settings.defaultFocus,
+  );
   const [notice, setNotice] = useState<string | null>(null);
   const noticeTimerRef = useRef<number | null>(null);
   const [showWelcome, setShowWelcome] = useState(settings.showWelcome);
@@ -111,7 +142,6 @@ export function App() {
     () => window.matchMedia('(prefers-reduced-motion: reduce)').matches,
   );
 
-  const titleRef = useRef<HTMLElement>(null);
   const tourTimerRef = useRef<number | null>(null);
   const flyCounterRef = useRef(0);
 
@@ -179,11 +209,35 @@ export function App() {
     return () => window.clearInterval(id);
   }, [hour, isPlaying, loadWeather, settings.refreshMinutes]);
 
-  // If the saved start-up view is one state, fly there once the data arrives
+  // Sync key view state to URL query parameters for shareable deep links
+  useEffect(() => {
+    const params = new URLSearchParams();
+    if (selectedDistrict !== null) params.set('district', DISTRICTS[selectedDistrict].name);
+    if (layer !== 'feels') params.set('layer', layer);
+    if (hour > 0) params.set('hour', String(hour));
+    if (wave > 0) params.set('wave', String(wave));
+    if (focusState !== 'all') params.set('state', focusState);
+
+    const qs = params.toString();
+    const nextUrl = `${window.location.pathname}${qs ? `?${qs}` : ''}${window.location.hash}`;
+    window.history.replaceState(null, '', nextUrl);
+  }, [selectedDistrict, layer, hour, wave, focusState]);
+
+  // If the saved start-up view or URL targets a district or state, fly there once data arrives
   useEffect(() => {
     if (!data || initialFlyDone.current) return;
     initialFlyDone.current = true;
-    if (focusState !== 'all') {
+    if (selectedDistrict !== null) {
+      const district = DISTRICTS[selectedDistrict];
+      const cell = DISTRICT_CENTER_CELLS.get(selectedDistrict);
+      flyCounterRef.current += 1;
+      setFlyRequest({
+        id: flyCounterRef.current,
+        x: cell ? cell.x : district.x,
+        z: cell ? cell.z : district.z,
+        distance: 36,
+      });
+    } else if (focusState !== 'all') {
       flyCounterRef.current += 1;
       setFlyRequest({
         id: flyCounterRef.current,
@@ -191,15 +245,12 @@ export function App() {
         distance: focusState === 'Kerala' ? 56 : 66,
       });
     }
-  }, [data, focusState]);
+  }, [data, focusState, selectedDistrict]);
 
   // Track viewport size & reduced-motion media query
   useEffect(() => {
     const updateLayout = () => {
       setShadowsEnabled(window.innerWidth > 800);
-      if (titleRef.current) {
-        setHotspotTop(Math.round(titleRef.current.getBoundingClientRect().bottom + 10));
-      }
     };
     updateLayout();
     window.addEventListener('resize', updateLayout);
@@ -212,7 +263,7 @@ export function App() {
       window.removeEventListener('resize', updateLayout);
       mq.removeEventListener('change', onMqChange);
     };
-  }, [data, hour, wave]);
+  }, []);
 
   // Timeline playback interval
   useEffect(() => {
@@ -285,12 +336,10 @@ export function App() {
 
     const focusList = feelsList.filter((item) => inFocus(item.district.state));
     const hottest = focusList.reduce((a, b) => (b.v > a.v ? b : a));
-    const scope = focusState === 'all' ? '' : `${focusState} `;
-    const headline = `${hottest.district.name} feels ${Math.round(
+    const scope = focusState === 'all' ? '' : ` in ${focusState}`;
+    const headline = `${hottest.district.name} ${Math.round(
       hottest.v,
-    )} °C — hottest of ${focusList.length} ${scope}districts${
-      hour ? ` at ${formattedTime}` : ' right now'
-    }`;
+    )} °C feels like — peak${scope}${hour ? ` at ${formattedTime}` : ''}`;
 
     const bandCounts = BANDS.map(
       (b) => focusList.filter((item) => getBand(item.v) === b).length,
@@ -386,6 +435,8 @@ export function App() {
     (districtIndex: number, shouldFly: boolean) => {
       stopTour();
       setSelectedDistrict(districtIndex);
+      setExplorerTab('district');
+      setDrawerOpen(true);
       if (shouldFly) {
         flyToDistrict(districtIndex);
       }
@@ -431,6 +482,8 @@ export function App() {
       const nextIdx = order[stepIdx++].index;
       flyToDistrict(nextIdx);
       setSelectedDistrict(nextIdx);
+      setExplorerTab('district');
+      setDrawerOpen(true);
       const feels =
         getHourlyValue(data, nextIdx, 'apparent_temperature', startIndex, hour) + wave;
       heatAudio.playDistrictChime((feels - 20) / 30);
@@ -466,6 +519,7 @@ export function App() {
       heatAudio.playUiTick();
       if (selectedDistrict !== null && next !== 'all' && DISTRICTS[selectedDistrict].state !== next) {
         setSelectedDistrict(null);
+        setExplorerTab('hotspots');
       }
       flyCounterRef.current += 1;
       const target =
@@ -596,6 +650,18 @@ export function App() {
     [data, startIndex, hour, wave, focusState, alerts, mode],
   );
 
+  const handleCopyLink = useCallback(() => {
+    const url = window.location.href;
+    if (navigator.clipboard?.writeText) {
+      void navigator.clipboard.writeText(url).then(
+        () => showNotice('Shareable link copied to clipboard'),
+        () => showNotice('Could not access clipboard'),
+      );
+    } else {
+      showNotice('Copy the URL from your browser address bar');
+    }
+  }, [showNotice]);
+
   const handleSelectLayer = useCallback((nextLayer: LayerKey) => {
     setLayer(nextLayer);
     heatAudio.playUiTick();
@@ -612,7 +678,12 @@ export function App() {
       if (e.key === 'Escape') {
         if (showWelcome) setShowWelcome(false);
         else if (cleanView) setCleanView(false);
-        else setSelectedDistrict(null);
+        else if (selectedDistrict !== null) {
+          setSelectedDistrict(null);
+          setExplorerTab('hotspots');
+        } else if (drawerOpen && window.innerWidth <= 900) {
+          setDrawerOpen(false);
+        }
         return;
       }
       if (typing || anyModal || e.ctrlKey || e.metaKey || e.altKey) return;
@@ -642,7 +713,14 @@ export function App() {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [anyModal, showWelcome, handleSelectLayer, maxHour, cleanView, toggleFullscreen]);
+  }, [anyModal, showWelcome, handleSelectLayer, maxHour, cleanView, toggleFullscreen, selectedDistrict, drawerOpen]);
+
+  const activeAlertCount = useMemo(() => {
+    const tempCount = alerts.filter((a) => a.level > 0).length;
+    const pauseCount = alerts.filter((a) => a.pauseHours > 0).length;
+    const heavyRainCount = rainOutlook.filter((r) => r.max24 >= 64.5).length;
+    return tempCount + pauseCount + heavyRainCount;
+  }, [alerts, rainOutlook]);
 
   const effectiveShadows = settings.shadows === 'auto' ? shadowsEnabled : settings.shadows === 'on';
   const effectiveReducedMotion = reducedMotion || settings.motion === 'reduced';
@@ -674,84 +752,94 @@ export function App() {
         onHoverChange={setHoveredCell}
       />
 
-      <TitleCard
-        ref={titleRef}
-        headline={derived.headline}
-        statusMode={mode}
-        statusText={statusText}
-        whenText={derived.whenText}
-        bandCounts={derived.bandCounts}
-        totalDistricts={derived.focusCount}
-        stateSummaries={derived.stateSummaries}
-        focusState={focusState}
-        onFocusState={handleFocusState}
-        rainLine={derived.rainLine}
-      />
+      <div className="hud-shell">
+        <TitleCard
+          headline={derived.headline}
+          statusMode={mode}
+          statusText={statusText}
+          whenText={derived.whenText}
+          bandCounts={derived.bandCounts}
+          totalDistricts={derived.focusCount}
+          focusState={focusState}
+          onFocusState={handleFocusState}
+          drawerOpen={drawerOpen}
+          onToggleDrawer={() => setDrawerOpen((o) => !o)}
+          alertCount={activeAlertCount}
+        />
 
-      <Toolbar
-        activeLayer={layer}
-        isTourActive={isTourActive}
-        isAudioEnabled={isAudioEnabled}
-        onSelectLayer={handleSelectLayer}
-        onToggleTour={handleToggleTour}
-        onToggleAudio={() => void handleToggleAudio()}
-        onRefresh={() => {
-          heatAudio.playUiTick();
-          void loadWeather();
-        }}
-        onFind={handleFind}
-        onLocate={handleLocate}
-        onHowTo={() => setShowHowTo(true)}
-        onSettings={() => setShowSettings(true)}
-        landscape={landscape}
-        onHidePanels={() => setCleanView(true)}
-        onFullscreen={toggleFullscreen}
-        onToggleLandscape={() => {
-          heatAudio.playUiTick();
-          setLandscape((v) => !v);
-        }}
-      />
+        <Toolbar
+          activeLayer={layer}
+          isTourActive={isTourActive}
+          isAudioEnabled={isAudioEnabled}
+          onSelectLayer={handleSelectLayer}
+          onToggleTour={handleToggleTour}
+          onToggleAudio={() => void handleToggleAudio()}
+          onRefresh={() => {
+            heatAudio.playUiTick();
+            void loadWeather();
+          }}
+          onFind={handleFind}
+          onSelectDistrictIndex={focusDistrict}
+          onLocate={handleLocate}
+          onHowTo={() => setShowHowTo(true)}
+          onSettings={() => setShowSettings(true)}
+          landscape={landscape}
+          onHidePanels={() => setCleanView(true)}
+          onFullscreen={toggleFullscreen}
+          onToggleLandscape={() => {
+            heatAudio.playUiTick();
+            setLandscape((v) => !v);
+          }}
+        />
 
-      <HotspotList
-        layer={layer}
-        ranked={derived.ranked}
-        topOffset={hotspotTop}
-        alerts={alerts}
-        maxHour={maxHour}
-        wbgtPause={settings.wbgtPause}
-        rainOutlook={rainOutlook}
-        hourLabel={hourLabel}
-        onSelectDistrict={(idx) => selectDistrictWithChime(idx, true)}
-      />
+        <ExplorerDrawer
+          open={drawerOpen}
+          activeTab={explorerTab}
+          onTabChange={setExplorerTab}
+          onClose={() => setDrawerOpen(false)}
+          layer={layer}
+          ranked={derived.ranked}
+          bandCounts={derived.bandCounts}
+          stateSummaries={derived.stateSummaries}
+          focusState={focusState}
+          onFocusState={handleFocusState}
+          rainLine={derived.rainLine}
+          alerts={alerts}
+          maxHour={maxHour}
+          wbgtPause={settings.wbgtPause}
+          rainOutlook={rainOutlook}
+          hourLabel={hourLabel}
+          selectedDistrict={selectedDistrict}
+          data={data}
+          startIndex={startIndex}
+          hour={hour}
+          wave={wave}
+          onSelectDistrict={(idx) => selectDistrictWithChime(idx, true)}
+          onExport={handleExport}
+          onCopyLink={handleCopyLink}
+        />
+
+        <TimelineBar
+          layer={layer}
+          hour={hour}
+          maxHour={maxHour}
+          timeLabel={derived.timeLabel}
+          wave={wave}
+          isPlaying={isPlaying}
+          onTogglePlay={() => {
+            heatAudio.playUiTick();
+            setIsPlaying((p) => !p);
+          }}
+          onHourChange={setHour}
+          onWaveChange={setWave}
+        />
+      </div>
 
       {notice && (
         <div id="notice" className="card" role="status">
           {notice}
         </div>
       )}
-
-      <DistrictPanel
-        districtIndex={selectedDistrict}
-        data={data}
-        startIndex={startIndex}
-        hour={hour}
-        wave={wave}
-        onClose={() => setSelectedDistrict(null)}
-      />
-
-      <TimelineBar
-        hour={hour}
-        maxHour={maxHour}
-        timeLabel={derived.timeLabel}
-        wave={wave}
-        isPlaying={isPlaying}
-        onTogglePlay={() => {
-          heatAudio.playUiTick();
-          setIsPlaying((p) => !p);
-        }}
-        onHourChange={setHour}
-        onWaveChange={setWave}
-      />
 
       {hoveredCell && (
         <div
@@ -774,6 +862,7 @@ export function App() {
         <WelcomePopup
           onClose={() => setShowWelcome(false)}
           onHowTo={() => setShowHowTo(true)}
+          onLocate={handleLocate}
           onNeverShow={(never) => updateSetting('showWelcome', !never)}
         />
       )}

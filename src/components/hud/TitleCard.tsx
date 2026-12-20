@@ -1,4 +1,3 @@
-import { forwardRef, type CSSProperties } from 'react';
 import { STATE_COLORS } from '../../data/districts';
 import { BANDS } from '../../data/layers';
 import type { StateFocus, StateName, WeatherMode } from '../../types/weather';
@@ -19,38 +18,44 @@ interface TitleCardProps {
   whenText: string;
   bandCounts: readonly number[];
   totalDistricts: number;
-  stateSummaries: readonly StateSummary[];
   focusState: StateFocus;
   onFocusState: (focus: StateFocus) => void;
-  rainLine: string;
+  drawerOpen: boolean;
+  onToggleDrawer: () => void;
+  alertCount: number;
 }
 
-export const TitleCard = forwardRef<HTMLElement, TitleCardProps>(function TitleCard(
-  {
-    headline,
-    statusMode,
-    statusText,
-    whenText,
-    bandCounts,
-    totalDistricts,
-    stateSummaries,
-    focusState,
-    onFocusState,
-    rainLine,
-  },
-  ref,
-) {
+export function TitleCard({
+  headline,
+  statusMode,
+  statusText,
+  whenText,
+  bandCounts,
+  totalDistricts,
+  focusState,
+  onFocusState,
+  drawerOpen,
+  onToggleDrawer,
+  alertCount,
+}: TitleCardProps) {
   return (
-    <section id="title" className="card" ref={ref}>
+    <section id="title" className="card" aria-label="Atlas overview">
+      <div className="masthead-top">
+        <span className="masthead-brand">
+          <span className="kicker">HyperlocalHeat · TN &amp; KL</span>
+        </span>
+        <span className="masthead-meta small">
+          <span id="status" className={statusMode ?? ''}>
+            <b />
+            <span id="stxt">{statusText}</span>
+          </span>
+          <span className="when-text"> · {whenText}</span>
+        </span>
+      </div>
+
       <h1 id="headline">{headline}</h1>
-      <p className="sub small">
-        <span id="status" className={statusMode ?? ''}>
-          <b />
-          <span id="stxt">{statusText}</span>
-        </span>{' '}
-        · <span id="when">{whenText}</span>
-      </p>
-      <div id="bands">
+
+      <div id="bands" role="img" aria-label="Districts by heat risk band">
         {BANDS.map((band, idx) => {
           const count = bandCounts[idx] ?? 0;
           if (!count) return null;
@@ -58,56 +63,65 @@ export const TitleCard = forwardRef<HTMLElement, TitleCardProps>(function TitleC
             <i
               key={band.name}
               style={{
-                width: `${(count / totalDistricts) * 100}%`,
+                width: `${(count / Math.max(1, totalDistricts)) * 100}%`,
                 background: band.color,
               }}
-              title={`${band.name}: ${count}`}
+              title={`${band.name}: ${count} districts`}
             />
           );
         })}
       </div>
-      <div id="bandkey">
-        {BANDS.map((band, idx) => (
-          <span key={band.name}>
-            <b style={{ background: band.color }} />
-            {band.name} {bandCounts[idx] ?? 0}
-          </span>
-        ))}
-      </div>
-      <p id="rainline" className="small">
-        <i aria-hidden="true" />
-        {rainLine}
-      </p>
-      <div id="states" role="group" aria-label="Compare or focus a state">
+
+      <div className="masthead-controls">
+        <div className="state-seg" role="group" aria-label="Focus a state">
+          <button
+            type="button"
+            aria-pressed={focusState === 'all'}
+            onClick={() => onFocusState('all')}
+          >
+            All
+          </button>
+          <button
+            type="button"
+            aria-pressed={focusState === 'Tamil Nadu'}
+            onClick={() => onFocusState('Tamil Nadu')}
+          >
+            <span
+              className="state-dot"
+              style={{ background: STATE_COLORS['Tamil Nadu'].chip }}
+              aria-hidden="true"
+            />
+            TN
+          </button>
+          <button
+            type="button"
+            aria-pressed={focusState === 'Kerala'}
+            onClick={() => onFocusState('Kerala')}
+          >
+            <span
+              className="state-dot"
+              style={{ background: STATE_COLORS['Kerala'].chip }}
+              aria-hidden="true"
+            />
+            KL
+          </button>
+        </div>
+
         <button
           type="button"
-          className="st both"
-          aria-pressed={focusState === 'all'}
-          onClick={() => onFocusState('all')}
+          className="drawer-toggle"
+          aria-expanded={drawerOpen}
+          aria-controls="explorer"
+          onClick={onToggleDrawer}
         >
-          Both
+          <span>{drawerOpen ? 'Hide explorer' : 'Explore'}</span>
+          {!drawerOpen && alertCount > 0 && (
+            <span className="alert-pill tnum" title={`${alertCount} active alerts`}>
+              {alertCount}
+            </span>
+          )}
         </button>
-        {stateSummaries.map((s) => (
-          <button
-            key={s.state}
-            type="button"
-            className="st"
-            aria-pressed={focusState === s.state}
-            onClick={() => onFocusState(s.state)}
-            style={{ '--stc': STATE_COLORS[s.state].chip } as CSSProperties}
-          >
-            <span className="stn">
-              <b />
-              {s.state}
-              <span className="stv">{Math.round(s.hottestValue)}°</span>
-            </span>
-            <span className="small">
-              Hottest {s.hottestName} · avg {Math.round(s.average)}° · {s.hotCount}/{s.total} at
-              32°+
-            </span>
-          </button>
-        ))}
       </div>
     </section>
   );
-});
+}
