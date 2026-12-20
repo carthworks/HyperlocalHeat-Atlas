@@ -13,6 +13,7 @@ type RawDistrict = readonly [
 ];
 
 const RAW_DISTRICTS: readonly RawDistrict[] = [
+  // Tamil Nadu (0..37)
   ['Chennai', 'Tamil Nadu', 80.27, 13.08, 1, 'Chennai'],
   ['Tiruvallur', 'Tamil Nadu', 79.91, 13.14, 0.2],
   ['Kanchipuram', 'Tamil Nadu', 79.7, 12.83, 0.2],
@@ -49,8 +50,10 @@ const RAW_DISTRICTS: readonly RawDistrict[] = [
   ['Virudhunagar', 'Tamil Nadu', 77.96, 9.58, 0.2],
   ['Tenkasi', 'Tamil Nadu', 77.31, 8.96, 0.1],
   ['Tirunelveli', 'Tamil Nadu', 77.7, 8.71, 0.4, 'Tirunelveli'],
-  ['Thoothukudi', 'Tamil Nadu', 78.13, 8.76, 0.4, 'Thoothukudi'],
+  ['Thoothukudi', 'Tamil Nadu', 78.13, 8.76, 0.4],
   ['Kanniyakumari', 'Tamil Nadu', 77.43, 8.18, 0.2],
+
+  // Kerala (38..51)
   ['Thiruvananthapuram', 'Kerala', 76.95, 8.52, 0.6, 'Thiruvananthapuram'],
   ['Kollam', 'Kerala', 76.6, 8.89, 0.3],
   ['Pathanamthitta', 'Kerala', 76.78, 9.26, 0.1],
@@ -59,28 +62,112 @@ const RAW_DISTRICTS: readonly RawDistrict[] = [
   ['Idukki', 'Kerala', 76.97, 9.85, 0.05],
   ['Ernakulam', 'Kerala', 76.3, 10.0, 0.7, 'Kochi'],
   ['Thrissur', 'Kerala', 76.21, 10.52, 0.4],
-  ['Palakkad', 'Kerala', 76.65, 10.78, 0.3, 'Palakkad'],
+  ['Palakkad', 'Kerala', 76.65, 10.78, 0.3],
   ['Malappuram', 'Kerala', 76.07, 11.07, 0.2],
   ['Kozhikode', 'Kerala', 75.78, 11.26, 0.5, 'Kozhikode'],
   ['Wayanad', 'Kerala', 76.08, 11.69, 0.05],
-  ['Kannur', 'Kerala', 75.37, 11.87, 0.3, 'Kannur'],
+  ['Kannur', 'Kerala', 75.37, 11.87, 0.3],
   ['Kasaragod', 'Kerala', 75.0, 12.5, 0.15],
+
+  // Karnataka (52..81)
+  ['Bengaluru Urban', 'Karnataka', 77.59, 12.97, 1.0, 'Bengaluru'],
+  ['Bengaluru Rural', 'Karnataka', 77.62, 13.2, 0.3],
+  ['Ramanagara', 'Karnataka', 77.33, 12.75, 0.2],
+  ['Kolar', 'Karnataka', 78.19, 13.14, 0.25],
+  ['Chikkaballapura', 'Karnataka', 77.82, 13.55, 0.2],
+  ['Tumakuru', 'Karnataka', 77.04, 13.6, 0.35],
+  ['Mandya', 'Karnataka', 76.81, 12.58, 0.2],
+  ['Mysuru', 'Karnataka', 76.54, 12.25, 0.7, 'Mysuru'],
+  ['Chamarajanagara', 'Karnataka', 77.02, 11.98, 0.1],
+  ['Kodagu', 'Karnataka', 75.79, 12.44, 0.05],
+  ['Hassan', 'Karnataka', 76.12, 12.95, 0.2],
+  ['Dakshina Kannada', 'Karnataka', 75.26, 12.82, 0.6, 'Mangaluru'],
+  ['Udupi', 'Karnataka', 74.92, 13.5, 0.3],
+  ['Chikkamagaluru', 'Karnataka', 75.68, 13.46, 0.1],
+  ['Shivamogga', 'Karnataka', 75.2, 14.05, 0.35, 'Shivamogga'],
+  ['Davanagere', 'Karnataka', 75.97, 14.44, 0.4],
+  ['Chitradurga', 'Karnataka', 76.57, 14.31, 0.2],
+  ['Ballari', 'Karnataka', 76.44, 15.05, 0.45, 'Ballari'],
+  ['Haveri', 'Karnataka', 75.42, 14.78, 0.15],
+  ['Uttara Kannada', 'Karnataka', 74.66, 14.76, 0.1],
+  ['Dharwad', 'Karnataka', 75.15, 15.34, 0.6, 'Hubballi'],
+  ['Gadag', 'Karnataka', 75.66, 15.51, 0.2],
+  ['Koppal', 'Karnataka', 76.14, 15.64, 0.15],
+  ['Raichur', 'Karnataka', 76.89, 16.11, 0.3],
+  ['Bagalkote', 'Karnataka', 75.65, 16.17, 0.2],
+  ['Belagavi', 'Karnataka', 74.76, 16.19, 0.5, 'Belagavi'],
+  ['Vijayapura', 'Karnataka', 75.96, 16.88, 0.35],
+  ['Yadgir', 'Karnataka', 76.97, 16.66, 0.15],
+  ['Kalaburagi', 'Karnataka', 76.83, 17.23, 0.5, 'Kalaburagi'],
+  ['Bidar', 'Karnataka', 77.22, 17.98, 0.25],
+
+  // Andhra Pradesh (82..107)
+  ['Srikakulam', 'Andhra Pradesh', 84.23, 18.63, 0.2],
+  ['Parvathipuram Manyam', 'Andhra Pradesh', 83.48, 18.75, 0.1],
+  ['Vizianagaram', 'Andhra Pradesh', 83.42, 18.24, 0.25],
+  ['Visakhapatnam', 'Andhra Pradesh', 83.31, 17.73, 0.85, 'Visakhapatnam'],
+  ['Anakapalli', 'Andhra Pradesh', 82.77, 17.58, 0.2],
+  ['Alluri Sitharama Raju', 'Andhra Pradesh', 82.32, 18.03, 0.05],
+  ['Kakinada', 'Andhra Pradesh', 82.3, 17.01, 0.45, 'Kakinada'],
+  ['East Godavari', 'Andhra Pradesh', 81.72, 17.03, 0.4],
+  ['Konaseema', 'Andhra Pradesh', 82.05, 16.57, 0.15],
+  ['West Godavari', 'Andhra Pradesh', 81.54, 16.57, 0.25],
+  ['Eluru', 'Andhra Pradesh', 81.18, 16.95, 0.25],
+  ['Krishna', 'Andhra Pradesh', 81.08, 16.23, 0.3],
+  ['NTR', 'Andhra Pradesh', 80.62, 16.51, 0.75, 'Vijayawada'],
+  ['Guntur', 'Andhra Pradesh', 80.45, 16.24, 0.6],
+  ['Bapatla', 'Andhra Pradesh', 80.44, 15.88, 0.15],
+  ['Palnadu', 'Andhra Pradesh', 79.85, 16.41, 0.2],
+  ['Prakasam', 'Andhra Pradesh', 79.68, 15.46, 0.25],
+  ['Sri Potti Sriramulu Nellore', 'Andhra Pradesh', 79.85, 14.76, 0.45, 'Nellore'],
+  ['Tirupati', 'Andhra Pradesh', 79.42, 13.63, 0.5, 'Tirupati'],
+  ['Chittoor', 'Andhra Pradesh', 79.04, 13.27, 0.25],
+  ['Annamayya', 'Andhra Pradesh', 78.68, 13.81, 0.15],
+  ['YSR', 'Andhra Pradesh', 78.58, 14.71, 0.35, 'Kadapa'],
+  ['Nandyal', 'Andhra Pradesh', 78.26, 15.48, 0.2],
+  ['Kurnool', 'Andhra Pradesh', 77.81, 15.6, 0.45, 'Kurnool'],
+  ['Anantapuramu', 'Andhra Pradesh', 77.63, 14.85, 0.4, 'Anantapur'],
+  ['Sri Sathya Sai', 'Andhra Pradesh', 77.73, 14.09, 0.15],
+
+  // Telangana (108..140)
+  ['Hyderabad', 'Telangana', 78.47, 17.4, 1.0, 'Hyderabad'],
+  ['Medchal Malkajgiri', 'Telangana', 78.55, 17.52, 0.65],
+  ['Ranga Reddy', 'Telangana', 78.42, 17.15, 0.5],
+  ['Sangareddy', 'Telangana', 77.94, 17.8, 0.25],
+  ['Vikarabad', 'Telangana', 77.76, 17.24, 0.1],
+  ['Medak', 'Telangana', 78.24, 17.96, 0.15],
+  ['Siddipet', 'Telangana', 78.87, 18.04, 0.2],
+  ['Yadadri Bhuvanagiri', 'Telangana', 78.99, 17.43, 0.15],
+  ['Nalgonda', 'Telangana', 79.05, 16.89, 0.25],
+  ['Suryapet', 'Telangana', 79.71, 17.2, 0.2],
+  ['Khammam', 'Telangana', 80.37, 17.2, 0.4, 'Khammam'],
+  ['Bhadradri Kothagudem', 'Telangana', 80.72, 17.69, 0.2],
+  ['Mahabubabad', 'Telangana', 79.91, 17.64, 0.15],
+  ['Jangaon', 'Telangana', 79.28, 17.73, 0.15],
+  ['Warangal Urban', 'Telangana', 79.5, 18.02, 0.65, 'Warangal'],
+  ['Warangal Rural', 'Telangana', 79.7, 17.92, 0.15],
+  ['Mulugu', 'Telangana', 80.31, 18.22, 0.05],
+  ['Jayashankar Bhupalapally', 'Telangana', 79.84, 18.48, 0.1],
+  ['Karimnagar', 'Telangana', 79.2, 18.39, 0.45, 'Karimnagar'],
+  ['Peddapalli', 'Telangana', 79.42, 18.63, 0.25],
+  ['Rajanna Sircilla', 'Telangana', 78.75, 18.41, 0.15],
+  ['Jagtial', 'Telangana', 78.9, 18.79, 0.2],
+  ['Mancherial', 'Telangana', 79.46, 19.04, 0.25],
+  ['Komaram Bheem', 'Telangana', 79.37, 19.35, 0.1],
+  ['Adilabad', 'Telangana', 78.55, 19.5, 0.25, 'Adilabad'],
+  ['Nirmal', 'Telangana', 78.33, 19.11, 0.2],
+  ['Nizamabad', 'Telangana', 78.27, 18.69, 0.4, 'Nizamabad'],
+  ['Kamareddy', 'Telangana', 78.06, 18.29, 0.15],
+  ['Mahabubnagar', 'Telangana', 77.99, 16.77, 0.3],
+  ['Narayanpet', 'Telangana', 77.58, 16.7, 0.1],
+  ['Wanaparthy', 'Telangana', 78.05, 16.3, 0.15],
+  ['Jogulamba Gadwal', 'Telangana', 77.82, 16.07, 0.15],
+  ['Nagarkurnool', 'Telangana', 78.56, 16.44, 0.1],
 ];
 
-/* Rough outline of Tamil Nadu + Kerala (lon, lat) */
-const REGION_OUTLINE: ReadonlyArray<readonly [number, number]> = [
-  [74.86, 12.75], [75.5, 12.3], [76.2, 11.9], [76.6, 11.6], [77.2, 11.9],
-  [77.7, 12.2], [77.8, 12.8], [78.4, 12.6], [78.6, 12.95], [79.2, 13.05],
-  [79.6, 13.45], [80.3, 13.55], [80.32, 13.0], [80.2, 12.5], [79.86, 11.9],
-  [79.85, 11.3], [79.87, 10.3], [79.3, 10.28], [79.2, 9.9], [79.3, 9.3],
-  [78.6, 9.05], [78.2, 8.6], [77.8, 8.2], [77.55, 8.07], [77.2, 8.3],
-  [76.9, 8.5], [76.5, 9.0], [76.25, 9.5], [76.2, 10.0], [75.9, 10.8],
-  [75.75, 11.3], [75.4, 11.9],
-];
-
-const SCALE = 11;
-const CENTER_LON = 77.6;
-const CENTER_LAT = 10.8;
+const SCALE = 6.2;
+const CENTER_LON = 78.8;
+const CENTER_LAT = 13.8;
 const COS_LAT = Math.cos((CENTER_LAT * Math.PI) / 180);
 
 export function project(lon: number, lat: number): [number, number] {
@@ -89,18 +176,6 @@ export function project(lon: number, lat: number): [number, number] {
 
 export function unproject(x: number, z: number): [number, number] {
   return [x / (SCALE * COS_LAT) + CENTER_LON, -z / SCALE + CENTER_LAT];
-}
-
-export function isInsideRegion(lon: number, lat: number): boolean {
-  let inside = false;
-  for (let i = 0, j = REGION_OUTLINE.length - 1; i < REGION_OUTLINE.length; j = i++) {
-    const [xi, yi] = REGION_OUTLINE[i];
-    const [xj, yj] = REGION_OUTLINE[j];
-    if ((yi > lat) !== (yj > lat) && lon < ((xj - xi) * (lat - yi)) / (yj - yi) + xi) {
-      inside = !inside;
-    }
-  }
-  return inside;
 }
 
 export const DISTRICTS: readonly District[] = RAW_DISTRICTS.map(
@@ -166,11 +241,20 @@ export const COASTAL_PALM_CELLS: readonly HexCell[] = HEX_CELLS.filter(
 
 export const PLINTH_HEIGHT = 0.5;
 
-export const STATE_NAMES: readonly StateName[] = ['Tamil Nadu', 'Kerala'];
+export const STATE_NAMES: readonly StateName[] = [
+  'Tamil Nadu',
+  'Kerala',
+  'Karnataka',
+  'Andhra Pradesh',
+  'Telangana',
+];
 
 export const STATE_COLORS: Record<StateName, { base: string; chip: string; short: string }> = {
   'Tamil Nadu': { base: '#d9b27a', chip: '#c98a3a', short: 'TN' },
   Kerala: { base: '#5aa35f', chip: '#2f8a4a', short: 'KL' },
+  Karnataka: { base: '#c98e7c', chip: '#b85a43', short: 'KA' },
+  'Andhra Pradesh': { base: '#79a7c2', chip: '#2f73a3', short: 'AP' },
+  Telangana: { base: '#a68bc2', chip: '#73539e', short: 'TG' },
 };
 
 export function stateOfCell(cell: HexCell): StateName {
@@ -240,6 +324,9 @@ function buildStateCenters(): Record<StateName, { x: number; z: number }> {
   const acc: Record<StateName, { x: number; z: number; n: number }> = {
     'Tamil Nadu': { x: 0, z: 0, n: 0 },
     Kerala: { x: 0, z: 0, n: 0 },
+    Karnataka: { x: 0, z: 0, n: 0 },
+    'Andhra Pradesh': { x: 0, z: 0, n: 0 },
+    Telangana: { x: 0, z: 0, n: 0 },
   };
   for (const c of HEX_CELLS) {
     const a = acc[stateOfCell(c)];
@@ -247,10 +334,12 @@ function buildStateCenters(): Record<StateName, { x: number; z: number }> {
     a.z += c.z;
     a.n += 1;
   }
-  return {
-    'Tamil Nadu': { x: acc['Tamil Nadu'].x / acc['Tamil Nadu'].n, z: acc['Tamil Nadu'].z / acc['Tamil Nadu'].n },
-    Kerala: { x: acc.Kerala.x / acc.Kerala.n, z: acc.Kerala.z / acc.Kerala.n },
-  };
+  const result = {} as Record<StateName, { x: number; z: number }>;
+  for (const state of STATE_NAMES) {
+    const a = acc[state];
+    result[state] = { x: a.x / Math.max(1, a.n), z: a.z / Math.max(1, a.n) };
+  }
+  return result;
 }
 
 export const STATE_CENTERS = buildStateCenters();

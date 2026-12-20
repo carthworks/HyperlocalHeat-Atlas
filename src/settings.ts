@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { STATE_NAMES } from './data/districts';
 import type { LayerKey, StateFocus } from './types/weather';
 
 export interface Settings {
@@ -43,7 +44,7 @@ export function loadSettings(): Settings {
     const merged = { ...DEFAULT_SETTINGS, ...saved };
     // guard against stale or hand-edited values
     if (!['feels', 'temp', 'wbgt', 'rain', 'rh', 'uv'].includes(merged.defaultLayer)) merged.defaultLayer = 'feels';
-    if (!['all', 'Tamil Nadu', 'Kerala'].includes(merged.defaultFocus)) merged.defaultFocus = 'all';
+    if (!['all', ...STATE_NAMES].includes(merged.defaultFocus)) merged.defaultFocus = 'all';
     if (![0, 15, 30, 60].includes(merged.refreshMinutes)) merged.refreshMinutes = 15;
     if (!['heat', 'natural'].includes(merged.landscapeColors)) merged.landscapeColors = 'heat';
     if (!(merged.wbgtPause >= 26 && merged.wbgtPause <= 35)) merged.wbgtPause = 31;

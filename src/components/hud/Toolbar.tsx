@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { DISTRICTS } from '../../data/districts';
+import { DISTRICTS, STATE_COLORS } from '../../data/districts';
 import { LAYER_BUTTONS } from '../../data/layers';
 import type { LayerKey } from '../../types/weather';
 
@@ -213,7 +213,7 @@ export function Toolbar({
                       <span className="small"> ({d.label})</span>
                     ) : null}
                   </span>
-                  <span className="small">{d.state === 'Kerala' ? 'KL' : 'TN'}</span>
+                  <span className="small">{STATE_COLORS[d.state].short}</span>
                 </li>
               ))
             )}

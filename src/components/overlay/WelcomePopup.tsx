@@ -25,7 +25,7 @@ export function WelcomePopup({
       aria-label="Quick start guide"
     >
       <div className="welcome-copy">
-        <strong>Explore 52 districts across Tamil Nadu &amp; Kerala</strong>
+        <strong>Explore 141 districts across South India</strong>
         <span className="small">
           Taller, redder columns mark higher heat stress · Click any hex for its 48-hour outlook · Press <kbd>?</kbd> for guide
         </span>

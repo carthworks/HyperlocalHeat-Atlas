@@ -7,12 +7,12 @@
  * picture for orientation, not survey elevation data. Rivers and lakes follow their
  * main courses approximately.
  */
-import { HEX_CELLS, project } from './districts';
+import { HEX_CELLS, project, unproject } from './districts';
 
 type LatLon = readonly [lat: number, lon: number];
 type Ridge = ReadonlyArray<readonly [lat: number, lon: number, elev: number]>;
 
-const COS = Math.cos((10.8 * Math.PI) / 180);
+const COS = Math.cos((13.8 * Math.PI) / 180);
 
 /* ---------- relief ---------- */
 
@@ -27,6 +27,10 @@ const RIDGES: ReadonlyArray<{ pts: Ridge; sigma: number }> = [
   { sigma: 0.11, pts: [[10.2, 77.15, 1900], [10.23, 77.49, 2100], [10.3, 77.75, 1200]] },
   // Varushanad and Meghamalai hills
   { sigma: 0.1, pts: [[9.95, 77.35, 1500], [9.7, 77.45, 1300]] },
+  // Western Ghats through Karnataka (Kodagu, Chikkamagaluru, Shivamogga, Uttara Kannada)
+  { sigma: 0.18, pts: [[12.4, 75.7, 1650], [13.4, 75.6, 1850], [14.0, 75.0, 1200], [14.9, 74.6, 850], [15.7, 74.4, 800]] },
+  // Eastern Ghats (Nallamala & Araku / Visakhapatnam Agency)
+  { sigma: 0.22, pts: [[13.7, 79.35, 950], [15.0, 78.9, 850], [16.0, 78.9, 750], [17.8, 82.2, 1250], [18.3, 82.9, 1550]] },
 ];
 
 /** Isolated hills and plateaus: lat, lon, elevation (m), spread (degrees). */
@@ -78,6 +82,10 @@ export const RIVERS: ReadonlyArray<{ name: string; major: boolean; pts: readonly
   { name: 'Bharathapuzha', major: true, pts: [[10.78, 76.75], [10.78, 76.65], [10.77, 76.38], [10.81, 76.12], [10.78, 75.92]] },
   { name: 'Pamba', major: false, pts: [[9.43, 77.08], [9.38, 76.79], [9.32, 76.61], [9.45, 76.42]] },
   { name: 'Chaliyar', major: false, pts: [[11.3, 76.3], [11.28, 76.23], [11.2, 76.0], [11.17, 75.8]] },
+  { name: 'Krishna', major: true, pts: [[16.4, 74.8], [16.25, 75.8], [16.3, 76.9], [16.05, 78.0], [16.1, 79.0], [16.52, 80.62], [15.85, 80.95]] },
+  { name: 'Godavari', major: true, pts: [[18.9, 77.9], [18.85, 78.9], [18.75, 79.8], [17.9, 80.85], [17.0, 81.78], [16.65, 82.25]] },
+  { name: 'Tungabhadra', major: false, pts: [[14.0, 75.6], [14.6, 75.85], [15.35, 76.45], [15.85, 77.85]] },
+  { name: 'Penna', major: false, pts: [[13.8, 77.6], [14.75, 77.9], [14.55, 78.8], [14.48, 80.15]] },
 ];
 
 /** Lakes and backwaters: name, centre, half-extent in lat and lon. */
@@ -91,10 +99,7 @@ const LAKES: ReadonlyArray<readonly [string, number, number, number, number]> = 
 
 /* ---------- per-hexagon terrain ---------- */
 
-const K = 11;
-const CX = 77.6;
-const CY = 10.8;
-const toLonLat = (x: number, z: number): [number, number] => [x / (K * COS) + CX, -z / K + CY];
+const toLonLat = (x: number, z: number): [number, number] => unproject(x, z);
 
 export interface CellTerrain {
   elev: number; // metres (stylised)

@@ -17,6 +17,7 @@ interface DistrictPanelProps {
   hour: number;
   wave: number;
   onCopyLink: () => void;
+  onShareWhatsApp: () => void;
 }
 
 export function DistrictPanel({
@@ -26,6 +27,7 @@ export function DistrictPanel({
   hour,
   wave,
   onCopyLink,
+  onShareWhatsApp,
 }: DistrictPanelProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [sparkWidth, setSparkWidth] = useState(300);
@@ -141,6 +143,14 @@ export function DistrictPanel({
             title="Copy shareable link to this district forecast"
           >
             {copied ? 'Link copied' : 'Copy link'}
+          </button>
+          <button
+            type="button"
+            className="share-btn wa-btn"
+            onClick={onShareWhatsApp}
+            title="Share this district forecast on WhatsApp"
+          >
+            WhatsApp
           </button>
         </div>
 

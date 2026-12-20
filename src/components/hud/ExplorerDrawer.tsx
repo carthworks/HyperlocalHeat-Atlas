@@ -44,6 +44,7 @@ interface ExplorerDrawerProps {
   onSelectDistrict: (districtIndex: number) => void;
   onExport: (format: 'csv' | 'geojson') => void;
   onCopyLink: () => void;
+  onShareWhatsApp: () => void;
 }
 
 const LEVEL_COLORS = ['#f08a3c', '#e0453a', '#8e1b3a'];
@@ -73,6 +74,7 @@ export function ExplorerDrawer({
   onSelectDistrict,
   onExport,
   onCopyLink,
+  onShareWhatsApp,
 }: ExplorerDrawerProps) {
   const levelCounts = TEMP_ALERT_LEVELS.map((_, i) => alerts.filter((a) => a.level > i).length);
   const tempAlerts = alerts
@@ -216,7 +218,7 @@ export function ExplorerDrawer({
                           {district.name}
                           <span className="small">
                             {' '}
-                            · {district.state === 'Kerala' ? 'KL' : 'TN'}
+                            · {STATE_COLORS[district.state].short}
                           </span>
                         </span>
                         <span className="v">{formatLayerValue(value, layer)}</span>
@@ -349,6 +351,7 @@ export function ExplorerDrawer({
             hour={hour}
             wave={wave}
             onCopyLink={onCopyLink}
+            onShareWhatsApp={onShareWhatsApp}
           />
         )}
       </div>
@@ -362,6 +365,14 @@ export function ExplorerDrawer({
             </button>
             <button type="button" onClick={() => onExport('geojson')}>
               GeoJSON
+            </button>
+            <button
+              type="button"
+              className="wa-btn"
+              onClick={onShareWhatsApp}
+              title="Share current view on WhatsApp"
+            >
+              WhatsApp
             </button>
           </div>
         </div>

@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { STATE_NAMES } from '../../data/districts';
 import { LAYER_BUTTONS } from '../../data/layers';
 import type { Settings } from '../../settings';
 import type { StateFocus } from '../../types/weather';
@@ -11,6 +12,7 @@ interface SettingsModalProps {
   lastUpdated: string;
   onRefresh: () => void;
   onExport: (format: 'csv' | 'geojson') => void;
+  onShareWhatsApp: () => void;
   onClose: () => void;
 }
 
@@ -52,7 +54,7 @@ function Segmented<T extends string | number>({
   );
 }
 
-export function SettingsModal({ settings: s, update, reset, lastUpdated, onRefresh, onExport, onClose }: SettingsModalProps) {
+export function SettingsModal({ settings: s, update, reset, lastUpdated, onRefresh, onExport, onShareWhatsApp, onClose }: SettingsModalProps) {
   return (
     <Modal
       id="settings"
@@ -83,9 +85,8 @@ export function SettingsModal({ settings: s, update, reset, lastUpdated, onRefre
           label="Start with"
           value={s.defaultFocus}
           options={[
-            ['all', 'Both states'],
-            ['Tamil Nadu', 'Tamil Nadu'],
-            ['Kerala', 'Kerala'],
+            ['all', 'All 5 states'] as const,
+            ...STATE_NAMES.map((st) => [st, st] as const),
           ]}
           onChange={(v) => update('defaultFocus', v)}
         />
@@ -185,6 +186,9 @@ export function SettingsModal({ settings: s, update, reset, lastUpdated, onRefre
             </button>
             <button type="button" onClick={() => onExport('geojson')}>
               Download GeoJSON
+            </button>
+            <button type="button" className="wa-btn" onClick={onShareWhatsApp}>
+              Share on WhatsApp
             </button>
           </div>
           <small>Exports hold the shown hour for the districts in view, with 48-hour peaks.</small>

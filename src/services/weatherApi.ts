@@ -114,8 +114,23 @@ export function generateSampleWeather(): DistrictWeatherResponse[] {
       is_day: [],
     };
 
-    const hill = ['Nilgiris', 'Idukki', 'Wayanad'].includes(d.name) ? -9 : 0;
-    const inland = d.state === 'Tamil Nadu' && d.lon < 79.6 ? 1.5 : 0;
+    const hill = [
+      'Nilgiris',
+      'Idukki',
+      'Wayanad',
+      'Kodagu',
+      'Chikkamagaluru',
+      'Alluri Sitharama Raju',
+    ].includes(d.name)
+      ? -8
+      : 0;
+    const inland =
+      d.state === 'Telangana' ||
+      (d.state === 'Tamil Nadu' && d.lon < 79.6) ||
+      (d.state === 'Andhra Pradesh' && d.lon < 79.5) ||
+      (d.state === 'Karnataka' && d.lat > 14.8 && d.lon > 75.5)
+        ? 2
+        : 0;
 
     for (let i = 0; i < 72; i++) {
       const dt = new Date(now.getTime() + i * 36e5);
@@ -382,7 +397,13 @@ export function loadWeatherCache(): { savedAt: Date; data: DistrictWeatherRespon
     const raw = localStorage.getItem(CACHE_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw) as { savedAt: number; data: DistrictWeatherResponse[] };
-    if (!Array.isArray(parsed.data) || Date.now() - parsed.savedAt > 48 * 36e5) return null;
+    if (
+      !Array.isArray(parsed.data) ||
+      parsed.data.length !== DISTRICTS.length ||
+      Date.now() - parsed.savedAt > 48 * 36e5
+    ) {
+      return null;
+    }
     return { savedAt: new Date(parsed.savedAt), data: parsed.data };
   } catch {
     return null;

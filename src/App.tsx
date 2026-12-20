@@ -43,7 +43,7 @@ import type {
 } from './types/weather';
 
 const VALID_LAYERS: readonly LayerKey[] = ['feels', 'temp', 'wbgt', 'rain', 'rh', 'uv'];
-const VALID_STATES: readonly StateFocus[] = ['all', 'Tamil Nadu', 'Kerala'];
+const VALID_STATES: readonly StateFocus[] = ['all', ...STATE_NAMES];
 
 function readInitialUrlState() {
   const params = new URLSearchParams(window.location.search);
@@ -239,10 +239,18 @@ export function App() {
       });
     } else if (focusState !== 'all') {
       flyCounterRef.current += 1;
+      const stateDistance =
+        focusState === 'Kerala'
+          ? 48
+          : focusState === 'Telangana'
+            ? 54
+            : focusState === 'Tamil Nadu'
+              ? 56
+              : 64;
       setFlyRequest({
         id: flyCounterRef.current,
         ...STATE_CENTERS[focusState],
-        distance: focusState === 'Kerala' ? 56 : 66,
+        distance: stateDistance,
       });
     }
   }, [data, focusState, selectedDistrict]);
@@ -522,8 +530,18 @@ export function App() {
         setExplorerTab('hotspots');
       }
       flyCounterRef.current += 1;
+      const stateDistance =
+        next === 'Kerala'
+          ? 48
+          : next === 'Telangana'
+            ? 54
+            : next === 'Tamil Nadu'
+              ? 56
+              : 64;
       const target =
-        next === 'all' ? { x: 2, z: 0, distance: 80 } : { ...STATE_CENTERS[next], distance: next === 'Kerala' ? 56 : 66 };
+        next === 'all'
+          ? { x: 2, z: 0, distance: 92 }
+          : { ...STATE_CENTERS[next], distance: stateDistance };
       setFlyRequest({ id: flyCounterRef.current, ...target });
     },
     [stopTour, selectedDistrict],
@@ -559,8 +577,8 @@ export function App() {
     navigator.geolocation.getCurrentPosition(
       (pos) => {
         const { index, deg } = nearestDistrict(pos.coords.latitude, pos.coords.longitude);
-        if (deg > 1.2) {
-          showNotice('You seem to be outside Tamil Nadu and Kerala.');
+        if (deg > 1.5) {
+          showNotice('You seem to be outside South India.');
           return;
         }
         showNotice(`You are near ${DISTRICTS[index].name}`);
@@ -641,7 +659,7 @@ export function App() {
       const url = URL.createObjectURL(new Blob([text], { type }));
       const a = document.createElement('a');
       a.href = url;
-      a.download = `hyperlocalheat-atlas-${focusState === 'all' ? 'tn-kl' : focusState.toLowerCase().replace(' ', '-')}-${when.replace(':', '')}.${format === 'csv' ? 'csv' : 'geojson'}`;
+      a.download = `hyperlocalheat-atlas-${focusState === 'all' ? 'south-india' : focusState.toLowerCase().replace(/\s+/g, '-')}-${when.replace(':', '')}.${format === 'csv' ? 'csv' : 'geojson'}`;
       document.body.append(a);
       a.click();
       a.remove();
@@ -661,6 +679,53 @@ export function App() {
       showNotice('Copy the URL from your browser address bar');
     }
   }, [showNotice]);
+
+  const handleShareWhatsApp = useCallback(() => {
+    if (!data) return;
+    const scope = focusState === 'all' ? 'South India' : focusState;
+    const whenText = hour ? formatHourLabel(getTimeAtHour(data, startIndex, hour)) : 'Right now';
+    const waveNote = wave > 0 ? ` (Heatwave what-if: +${wave} °C)` : '';
+    const url = window.location.href;
+
+    let message: string;
+    if (selectedDistrict !== null && explorerTab === 'district') {
+      const d = DISTRICTS[selectedDistrict];
+      const feels = Math.round(
+        getHourlyValue(data, selectedDistrict, 'apparent_temperature', startIndex, hour) + wave,
+      );
+      const temp = Math.round(
+        getHourlyValue(data, selectedDistrict, 'temperature_2m', startIndex, hour) + wave,
+      );
+      const rh = Math.round(
+        getHourlyValue(data, selectedDistrict, 'relative_humidity_2m', startIndex, hour),
+      );
+      const band = getBand(feels);
+      message = [
+        `*HyperlocalHeat Atlas · ${d.name}, ${d.state}*`,
+        `${whenText}${waveNote}`,
+        `Feels like: *${feels} °C* (${band.name}) · Air: ${temp} °C · Humidity: ${rh}%`,
+        `Guidance: ${band.advice}`,
+        url,
+      ].join('\n');
+    } else {
+      const top3 = derived.ranked
+        .slice(0, 3)
+        .map((r, i) => `${i + 1}. ${r.district.name}: ${Math.round(r.value)}°`)
+        .join(' | ');
+      message = [
+        `*HyperlocalHeat Atlas · ${scope}*`,
+        `${whenText}${waveNote}`,
+        derived.headline,
+        top3 ? `Top hotspots: ${top3}` : '',
+        url,
+      ]
+        .filter(Boolean)
+        .join('\n');
+    }
+
+    const waUrl = `https://wa.me/?text=${encodeURIComponent(message)}`;
+    window.open(waUrl, '_blank', 'noopener,noreferrer');
+  }, [data, focusState, hour, startIndex, wave, selectedDistrict, explorerTab, derived.ranked, derived.headline]);
 
   const handleSelectLayer = useCallback((nextLayer: LayerKey) => {
     setLayer(nextLayer);
@@ -817,6 +882,7 @@ export function App() {
           onSelectDistrict={(idx) => selectDistrictWithChime(idx, true)}
           onExport={handleExport}
           onCopyLink={handleCopyLink}
+          onShareWhatsApp={handleShareWhatsApp}
         />
 
         <TimelineBar
@@ -877,6 +943,7 @@ export function App() {
           lastUpdated={`${statusText} · ${derived.whenText}`}
           onRefresh={() => void loadWeather()}
           onExport={handleExport}
+          onShareWhatsApp={handleShareWhatsApp}
           onClose={() => setShowSettings(false)}
         />
       )}

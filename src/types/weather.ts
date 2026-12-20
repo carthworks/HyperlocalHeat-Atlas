@@ -1,4 +1,9 @@
-export type StateName = 'Tamil Nadu' | 'Kerala';
+export type StateName =
+  | 'Tamil Nadu'
+  | 'Kerala'
+  | 'Karnataka'
+  | 'Andhra Pradesh'
+  | 'Telangana';
 
 export type LayerKey = 'feels' | 'temp' | 'wbgt' | 'rain' | 'rh' | 'uv';
 

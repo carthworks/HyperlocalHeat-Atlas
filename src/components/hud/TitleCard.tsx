@@ -1,4 +1,4 @@
-import { STATE_COLORS } from '../../data/districts';
+import { STATE_COLORS, STATE_NAMES } from '../../data/districts';
 import { BANDS } from '../../data/layers';
 import type { StateFocus, StateName, WeatherMode } from '../../types/weather';
 
@@ -42,7 +42,7 @@ export function TitleCard({
     <section id="title" className="card" aria-label="Atlas overview">
       <div className="masthead-top">
         <span className="masthead-brand">
-          <span className="kicker">HyperlocalHeat · TN &amp; KL</span>
+          <span className="kicker">HyperlocalHeat · South India</span>
         </span>
         <span className="masthead-meta small">
           <span id="status" className={statusMode ?? ''}>
@@ -81,30 +81,22 @@ export function TitleCard({
           >
             All
           </button>
-          <button
-            type="button"
-            aria-pressed={focusState === 'Tamil Nadu'}
-            onClick={() => onFocusState('Tamil Nadu')}
-          >
-            <span
-              className="state-dot"
-              style={{ background: STATE_COLORS['Tamil Nadu'].chip }}
-              aria-hidden="true"
-            />
-            TN
-          </button>
-          <button
-            type="button"
-            aria-pressed={focusState === 'Kerala'}
-            onClick={() => onFocusState('Kerala')}
-          >
-            <span
-              className="state-dot"
-              style={{ background: STATE_COLORS['Kerala'].chip }}
-              aria-hidden="true"
-            />
-            KL
-          </button>
+          {STATE_NAMES.map((state) => (
+            <button
+              key={state}
+              type="button"
+              title={state}
+              aria-pressed={focusState === state}
+              onClick={() => onFocusState(state)}
+            >
+              <span
+                className="state-dot"
+                style={{ background: STATE_COLORS[state].chip }}
+                aria-hidden="true"
+              />
+              {STATE_COLORS[state].short}
+            </button>
+          ))}
         </div>
 
         <button
